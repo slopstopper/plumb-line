@@ -14,8 +14,9 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   OIDC publishing credential, and two of its steps downloaded code that no
   lock covered: an isolated `python -m build` fetched `setuptools` from PyPI
   unpinned, and an `npm install -g` fetched a newer npm. The Python package now
-  builds with `--no-isolation` against a `setuptools` pinned with hashes in
-  `requirements-test.txt`, and the job uses the npm bundled with Node 24,
+  builds with `--no-isolation` against a `setuptools` pinned with hashes in its
+  own `requirements-build.txt` (not the compiled `requirements-test.txt`, whose
+  Dependabot recompiles drop `setuptools`), and the job uses the npm bundled with Node 24,
   asserting the >= 11.5.1 trusted-publishing floor. A test
   (`test_publish_job_fetches_nothing_unlocked`) holds all three.
 - **Installed npm packages are signature-verified in CI.** The `javascript`
@@ -29,6 +30,12 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   closing the install-time vector the 2026 Shai-Hulud npm worm used. npm then
   skips the package's own hooks too, so the `prepublishOnly` hook was removed:
   the pre-publish test gate is the `ci` job the release workflow requires.
+- **Dependabot lock rebuilds no longer break Python 3.11/3.12 installs.**
+  Dependabot resolves `requirements-test.txt` for a newer Python than the
+  `--python-version 3.11` it targets, so dependencies needed only on older
+  Pythons were dropped (`typing-extensions`, required by `anyio` below 3.13),
+  and `--require-hashes` installs then failed. `typing-extensions` is now a
+  direct entry in `requirements-test.in`, so every rebuild keeps it pinned.
 - **Dependabot holds new releases for 7 days** before proposing them (was
   GitHub's 3-day default), across all four ecosystems. Security updates are
   exempt from the hold.
