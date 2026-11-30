@@ -30,6 +30,12 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   closing the install-time vector the 2026 Shai-Hulud npm worm used. npm then
   skips the package's own hooks too, so the `prepublishOnly` hook was removed:
   the pre-publish test gate is the `ci` job the release workflow requires.
+- **Dependabot lock rebuilds no longer break Python 3.11/3.12 installs.**
+  Dependabot resolves `requirements-test.txt` for a newer Python than the
+  `--python-version 3.11` it targets, so dependencies needed only on older
+  Pythons were dropped (`typing-extensions`, required by `anyio` below 3.13),
+  and `--require-hashes` installs then failed. `typing-extensions` is now a
+  direct entry in `requirements-test.in`, so every rebuild keeps it pinned.
 - **Dependabot holds new releases for 7 days** before proposing them (was
   GitHub's 3-day default), across all four ecosystems. Security updates are
   exempt from the hold.

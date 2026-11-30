@@ -8,6 +8,11 @@ pytest==9.1.1
 pytest-cov==7.1.0
 ruff==0.17.1
 import-linter==2.15
+# Listed directly so Dependabot recompiles always keep it: anyio needs it on
+# Python < 3.13, and Dependabot resolves for a newer Python than the
+# --python-version 3.11 this lock targets, so as a transitive-only dep it
+# gets dropped and --require-hashes installs then fail on 3.11/3.12 (#692).
+typing-extensions
 build==1.6.1
 requests
 httpx
