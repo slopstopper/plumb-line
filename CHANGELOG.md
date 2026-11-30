@@ -9,6 +9,16 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 
 ## [Unreleased]
 
+### Changed
+- **The SARIF adapter's import-linter parser is tested against 2.17** (was
+  2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
+  move together). Checked on the CI fixtures with 2.17: the broken
+  `python-data-pipeline` tree reports its one boundary violation with zero
+  unparsed lines. 2.16–2.17 tighten config validation (a config with no
+  contracts, unknown options or duplicate contract ids now errors) and deprecate
+  `--config` in favour of positional config files; neither changes the report
+  lines the parser reads.
+
 ### Security
 - **The release job fetches nothing unlocked.** The publish job holds the
   OIDC publishing credential, and two of its steps downloaded code that no
