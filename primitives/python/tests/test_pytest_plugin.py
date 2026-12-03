@@ -329,7 +329,10 @@ def test_it():
     assert_no_taint(mark(1, source="mock"))
 ''')
     result.assert_outcomes(failed=1)
-    result.stdout.no_fnmatch_line("*pytest_plugin.py:*")
+    # The failure is placed at the test's own line (5: the assert_* call), not
+    # inside the plugin. Positive on purpose: it fails if the hiding breaks AND
+    # if this pattern ever goes stale; it never passes by matching nothing.
+    result.stdout.fnmatch_lines(["*_is_reported_at_the_test_not_in_the_plugin.py:5: AssertionError"])
 
 
 # --- assert_tainted: the positive claim, verified (twin: assertTainted) -----
@@ -446,7 +449,10 @@ def test_it():
     assert_tainted(mark(1, source="real", confidence="high"))
 ''')
     result.assert_outcomes(failed=1)
-    result.stdout.no_fnmatch_line("*pytest_plugin.py:*")
+    # The failure is placed at the test's own line (5: the assert_* call), not
+    # inside the plugin. Positive on purpose: it fails if the hiding breaks AND
+    # if this pattern ever goes stale; it never passes by matching nothing.
+    result.stdout.fnmatch_lines(["*_is_reported_at_the_test_not_in_the_plugin.py:5: AssertionError"])
 
 
 def test_already_marked_reads_the_dicts_own_contents_as_guard_does():
