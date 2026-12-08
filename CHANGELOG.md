@@ -20,6 +20,21 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   lines the parser reads.
 
 ### Security
+- **Publishing waits for a human, and only tags on `main` release**
+  ([#715](https://github.com/slopstopper/plumb-line/issues/715)). Any pushed
+  `v*` tag used to publish, on any commit, including one on an unmerged
+  branch. The publish job now runs in the `release` environment, which waits
+  for the maintainer's approval; once the npm and PyPI trusted publishers are
+  pinned to that environment (`RELEASING.md` § The approval gate, a manual
+  step after merge), the registry refuses a run without it. The guard also
+  fails a tag whose commit is not on `main`. The gate holds only if the
+  credential that pushes a tag cannot also approve the run; `RELEASING.md`
+  states that limit. Held by
+  `test_publish_waits_for_the_release_environment` and
+  `test_guard_step_passes_a_main_commit_and_fails_a_branch_commit`, which runs
+  the guard's shell against a real repo. The environment's reviewer and the
+  registry pins are settings no test can see; `RELEASING.md` § The approval
+  gate lists them.
 - **The release job fetches nothing unlocked.** The publish job holds the
   OIDC publishing credential, and two of its steps downloaded code that no
   lock covered: an isolated `python -m build` fetched `setuptools` from PyPI
