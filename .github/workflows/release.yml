@@ -13,9 +13,11 @@ name: Release
 # makes a premature or mismatched tag fail instead of publishing the wrong thing.
 #
 # Auth is OIDC trusted publishing — no stored tokens. One-time, register a
-# GitHub Actions trusted publisher for this repo + this workflow on each registry
-# (npm: package settings → Trusted Publisher; PyPI: project → Publishing →
-# Trusted Publishers).
+# GitHub Actions trusted publisher for this repo + this workflow + environment
+# `release` on each registry (npm: package settings → Trusted Publisher; PyPI:
+# project → Publishing → Trusted Publishers). The environment pin and the
+# environment's reviewer are settings no test sees — RELEASING.md § The
+# approval gate.
 on:
   push:
     tags: ["v*"]
@@ -31,6 +33,19 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0   # full history, so the next step can check ancestry
+      - name: Guard — tagged commit is on main
+        # A tag can point at any commit, including one on an unmerged branch;
+        # main only changes through review (#715). This is the cheap layer: a
+        # branch that edits this file escapes it, which is why the publish job
+        # also waits for the `release` environment, pinned at the registries.
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main. Tag a merged commit."
+            exit 1
+          fi
+          echo "✓ $GITHUB_SHA is on main"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
         with:
           node-version: "22"
@@ -53,6 +68,11 @@ jobs:
 
   release:
     needs: [guard, ci]
+    # Waits for the environment's required reviewer before it starts (#715).
+    # Once the npm and PyPI trusted publishers are pinned to this environment
+    # (RELEASING.md § The approval gate), a run without it is refused by the
+    # registry, not trusted to keep this line.
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the GitHub release
