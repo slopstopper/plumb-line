@@ -26,7 +26,7 @@ reading one file: *which* file, and *that* it matters.
 | What is planned, and how the backlog is organised | [`ROADMAP.md`](ROADMAP.md) |
 | This repo's tracking vocabulary and modules | [`docs/tracking-dialect.md`](docs/tracking-dialect.md) |
 
-## Four things that are load-bearing
+## Five things that are load-bearing
 
 Each is documented above. They are repeated here as *warnings* because
 each is something an agent gets wrong by acting on a reasonable default.
@@ -45,6 +45,15 @@ each is something an agent gets wrong by acting on a reasonable default.
    (`current` / `planned`), not aspirational claims.
 4. **New behaviour needs a failing test first.** Enforcement is proven by
    tests, not asserted.
+5. **A fresh clone does not sign off, and the hook signs as whoever git
+   says you are.** The sign-off hook is off until it is enabled in that
+   clone, and it builds the trailer from `git config user.name` /
+   `user.email`. In a cloud or sandbox session those can be the agent's
+   own defaults; the DCO check compares the trailer to the commit author,
+   so it passes on a certificate no person made. Before the first commit,
+   set the identity to the person you are committing for (ask if you do
+   not know it), then enable the hook. See
+   [`CONTRIBUTING.md`](CONTRIBUTING.md#signing-off-your-commits-dco).
 
 ## Tracking (recursive-spine convention)
 

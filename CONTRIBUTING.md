@@ -129,9 +129,12 @@ git config core.hooksPath .githooks
 ```
 
 The name and email come from your `git config user.name` / `user.email`, so make
-sure those are set. CI enforces this: the **DCO** check
-([`.github/workflows/dco.yml`](.github/workflows/dco.yml)) fails a PR if any
-commit is missing a sign-off matching its author. To fix existing commits:
+sure those are set, and that they are yours. In a cloud or sandbox session they
+can be a coding agent's defaults; the check compares the trailer to the commit
+author, not to a person, so it passes either way. CI enforces this: the
+**DCO** check ([`.github/workflows/dco.yml`](.github/workflows/dco.yml)) fails
+a PR if any commit is missing a sign-off matching its author. To fix existing
+commits:
 
 ```bash
 git rebase --signoff <base>..HEAD && git push --force-with-lease
