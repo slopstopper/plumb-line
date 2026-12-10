@@ -45,14 +45,12 @@ each is something an agent gets wrong by acting on a reasonable default.
    (`current` / `planned`), not aspirational claims.
 4. **New behaviour needs a failing test first.** Enforcement is proven by
    tests, not asserted.
-5. **A fresh clone does not sign off, and the hook signs as whoever git
-   says you are.** The sign-off hook is off until it is enabled in that
-   clone, and it builds the trailer from `git config user.name` /
-   `user.email`. In a cloud or sandbox session those can be the agent's
-   own defaults; the DCO check compares the trailer to the commit author,
-   so it passes on a certificate no person made. Before the first commit,
-   set the identity to the person you are committing for (ask if you do
-   not know it), then enable the hook. See
+5. **A fresh clone does not sign off, and the hook signs with whatever
+   identity git holds.** The sign-off hook is off until it is enabled in
+   that clone. In a cloud or sandbox session git's identity can be the
+   agent's own defaults, and the DCO check passes on it: a green check on
+   a certificate no person made. If you do not know whose identity to
+   set, ask. See
    [`CONTRIBUTING.md`](CONTRIBUTING.md#signing-off-your-commits-dco).
 
 ## Tracking (recursive-spine convention)
