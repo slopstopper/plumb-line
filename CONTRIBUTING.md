@@ -128,10 +128,18 @@ every commit is signed off for you — no need to remember `-s`:
 git config core.hooksPath .githooks
 ```
 
-The name and email come from your `git config user.name` / `user.email`, so make
-sure those are set. CI enforces this: the **DCO** check
+The name and email come from your `git config user.name` / `user.email`. If
+either is unset the hook adds nothing and says nothing, so make sure both are
+set, and that they are yours: in a cloud or sandbox session they can be a
+coding agent's defaults. Before the first commit in such a session, set them to
+the person certifying the contribution, then enable the hook.
+
+CI enforces the sign-off: the **DCO** check
 ([`.github/workflows/dco.yml`](.github/workflows/dco.yml)) fails a PR if any
-commit is missing a sign-off matching its author. To fix existing commits:
+commit is missing a sign-off matching its author. It compares the trailer to
+the commit author, not to a person, so a commit authored and signed under an
+agent's identity passes it; whose name is on the certificate is yours to get
+right. To fix existing commits:
 
 ```bash
 git rebase --signoff <base>..HEAD && git push --force-with-lease
