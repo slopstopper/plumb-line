@@ -49,6 +49,15 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   `adapters/js`, so a tampered or substituted tarball fails even when its
   lockfile integrity hash was regenerated alongside it. Held by
   `test_js_installs_are_signature_verified`.
+- **The signature audit runs on one hash-pinned npm 11.** Node 22's bundled
+  npm 10 fails any package that has only keyless attestations, and from
+  2026-12-14 it failed `napi-postinstall@0.3.8` on every runner in two regions
+  and none elsewhere. Both Node jobs now audit with npm 11.21.3, checked
+  against a pinned SHA-512 before it is unpacked. This is narrower in one way:
+  a package with provenance but no registry-signed publish attestation no
+  longer fails CI. Registry signatures are still required, and attestations
+  that are present are still verified. Held by `test_js_installs_are_signature_verified` and
+  `test_audit_npm_fetch_refuses_a_tarball_with_the_wrong_hash`.
 - **Dependency install scripts never run in the JS packages**
   ([#667](https://github.com/slopstopper/plumb-line/pull/667)).
   `primitives/js/.npmrc` and `adapters/js/.npmrc` set `ignore-scripts=true`,
