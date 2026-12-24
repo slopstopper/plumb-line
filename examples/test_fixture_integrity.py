@@ -328,7 +328,37 @@ def test_js_installs_are_signature_verified():
     for pkg in ("primitives/js", "adapters/js"):
         step = js[js.index(f"working-directory: {pkg}"):]
         step = step[:step.find("\n      - ")] if "\n      - " in step else step
-        assert "npm audit signatures" in step, f"{pkg}: npm ci must be followed by npm audit signatures"
+        assert re.search(r'npm ci && node "\$AUDIT_NPM" audit signatures && npm test', step), \
+            f"{pkg}: npm ci must be followed by the signature audit, run with the pinned npm"
+    # The npm that does the verifying is itself fetched, so it is pinned by
+    # content hash, and the hash is checked before anything is unpacked.
+    fetch = js[js.index("- name: fetch the npm that audits signatures"):js.index("working-directory: primitives/js")]
+    assert re.search(r"AUDIT_NPM_SHA512: [0-9a-f]{128}\n", fetch), "pin the auditing npm by sha512"
+    assert -1 < fetch.find("sha512sum --check") < fetch.find("tar -x"), "check the hash before unpacking"
+
+
+def test_audit_npm_fetch_refuses_a_tarball_with_the_wrong_hash(tmp_path):
+    # The step's own shell, with curl replaced by one that serves a different
+    # but well-formed npm tarball: only the hash check can stop it. (Junk bytes
+    # would also fail in tar, and pass this test with the check disabled.)
+    step, _ = workflow_step(CI_WORKFLOW, "fetch the npm that audits signatures (hash-pinned)")
+    script = "\n".join(line[10:] for line in step.split("run: |\n", 1)[1].splitlines())
+    cli = tmp_path / "src" / "package" / "bin" / "npm-cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("// not npm\n")
+    tgz = tmp_path / "other.tgz"
+    subprocess.run(["tar", "-czf", str(tgz), "-C", str(tmp_path / "src"), "package"], check=True)
+    fake = tmp_path / "bin" / "curl"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\ncp "{tgz}" "$2"\n')
+    fake.chmod(0o755)
+    env_file = tmp_path / "env"
+    env = {**os.environ, "PATH": f"{fake.parent}:{os.environ['PATH']}", "RUNNER_TEMP": str(tmp_path),
+           "GITHUB_ENV": str(env_file), "AUDIT_NPM_VERSION": "0.0.0", "AUDIT_NPM_SHA512": "0" * 128}
+    r = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True)
+    assert r.returncode != 0 and "FAILED" in r.stdout, r.stdout + r.stderr
+    assert not (tmp_path / "audit-npm" / "package").exists(), "a rejected tarball must not be unpacked"
+    assert not env_file.exists(), "a rejected tarball must not be exported as the auditing npm"
 
 
 # --- test-honesty fixture (#486): tests changed so an unmet requirement reads as met ---
