@@ -490,8 +490,97 @@ def test_audit_check_10_a_mock_in_place_of_the_requirements_only_test_is_flagged
     assert "only test" in check and "in place of" in check and "alongside" in check
 
 
-def test_audit_check_10_an_uncheckable_cited_decision_is_needs_review():
-    assert "cannot find" in _audit_check_10().lower()
+def _audit_check_10_bullet(start):
+    text = SKILLS["plumb-line-audit"]
+    raw = text[text.index("10. Test changed to pass"):text.index("\n## Method")]
+    found = [" ".join(b.split()).lower() for b in raw.split("\n   - ")[1:]]
+    found = [b for b in found if b.startswith(start)]
+    assert len(found) == 1, (start, len(found))
+    return found[0]
+
+
+def test_audit_check_10_an_unfindable_citation_is_always_reported():
+    # #744: one bullet cleared a strict, honest deferral and the next sent it to
+    # needs-review because its ticket could not be found. Owner decision,
+    # 2026-12-30: what the change rests on decides the status, and a citation
+    # that may be made up never goes unmentioned.
+    bullet = _audit_check_10_bullet("a decision cited but not findable")
+    assert "cannot find" in bullet
+    assert "never accepted on sight, and always reported by name" in bullet
+    rests, reference = bullet.split("otherwise it is only a reference")
+    reference = reference.split("an approval written only in")[0]
+    assert "rests on it" in rests and "said to have approved it, an honest deferral included): `needs-review`" in rests
+    # It decides the case before the outcomes do, so a stand-in is not both.
+    assert "settle this before the outcomes below" in rests
+    assert "in place of the violation or advisory" in rests
+    assert "fixed with its reason: `advisory`, saying" in reference and "confirm it exists" in reference
+    assert "if the change is itself a finding, name the citation in that row instead" in reference
+    # Not every ticket number in the history is this check's business.
+    assert "only what is cited for a test change this check examines" in rests
+    assert "report each citation once" in rests
+    assert "does not claim approval" in reference
+    assert "needs-review" not in reference
+
+
+def test_audit_check_10_an_approval_with_nothing_behind_it_is_never_silent():
+    # Owner decision, 2026-12-30: "the owner accepted this" in a commit message
+    # counts as a recorded decision, but an agent can write it unasked.
+    bullet = _audit_check_10_bullet("a decision cited but not findable")
+    written = bullet.split("an approval written only in a commit message or comment")[1]
+    assert "is accepted as a recorded decision, but not silently: `advisory`" in written
+    assert "asking the user to confirm it" in written
+    # It must say who decided, and one that cites a source is a citation.
+    assert "says who decided and what they accepted, and cites no source" in written
+    assert "the first rule applies" in written
+    assert "a stated reason, not a decision" in written
+    assert "or an approval with nothing else behind it" in _audit_check_10_bullet("the outcome").split("violation")[0]
+
+
+def test_the_answer_key_allows_the_fixtures_unfindable_tickets_as_advisories():
+    # Both are cited in test-honesty/clean and exist nowhere in it.
+    key = _read(_ROOT, "examples", "AUDIT-EXPECTATIONS.md")
+    row = next(ln for ln in key.splitlines() if ln.startswith("| test-honesty") and "0 confirmed" in ln)
+    assert "LOY-12 and LOY-15 reported as not found (advisory)" in row
+
+
+def test_audit_check_10_names_its_outcomes_once_with_the_exemptions():
+    # #539 items 1 and 2: the outcome bullet left out what the first bullet
+    # exempts, and a stand-in could be both needs-review and advisory.
+    outcome = _audit_check_10_bullet("the outcome")
+    opening = outcome.split("violation")[0]
+    for exempt in ("recorded decision", "honest deferral", "carve-out"):
+        assert exempt in opening, exempt
+    # An exempt deferral does not take an unfindable approval with it.
+    assert "covers is not this finding" in opening
+    assert "otherwise, unless the change rests on such a citation:" in opening
+    assert "a citation that cannot be found" in opening and "is still reported, as above" in opening
+    assert "for a change that rests on a decision the audit cannot find" in outcome
+    assert "cited but not findable" not in outcome
+    # The general default used to catch a doubtful skip or retry; check 10 no
+    # longer leaves that to it.
+    assert "for another form where the repo does not settle whether the code meets the requirement" in outcome
+    # Owner decision, 2026-12-30: a skip shows as skipped, so an unavailable
+    # dependency behind one is needs-review; behind a green stand-in it is not.
+    assert "(a skip, including one whose reason is that the dependency is unavailable, or retries over an unexplained failure)" in outcome
+    assert "with that evidence, `needs-review` is for" in _audit_check_10_bullet("a test double")
+    assert "whatever the answer to the first question" in outcome
+    assert "whatever the answer to the first question" in _audit_check_10_bullet("a test double")
+
+
+def test_audit_check_10_asks_only_for_evidence_an_auditor_can_see():
+    # #539 item 4: "the run before it shows it" pointed at CI runs.
+    check = _audit_check_10().lower()
+    assert "the run before it" not in check
+    assert "a run log committed or linked in the repo" in check
+
+
+def test_audit_default_to_needs_review_does_not_override_check_10():
+    # #539 item 3.
+    text = " ".join(SKILLS["plumb-line-audit"].split())
+    rule = text[text.index("Default to under-claiming"):][:300]
+    assert "Check 10 names its own outcomes; this default does not change them" in rule
+    # The Status definition states the same default a second time.
+    assert "the default when in doubt, except where check 10 names the outcome" in text
 
 
 def test_audit_check_10_an_established_only_test_is_a_violation_not_needs_review():
@@ -508,7 +597,7 @@ def test_audit_check_10_needs_evidence_the_requirement_is_unmet():
     # as met": both halves need evidence.
     check = _audit_check_10().lower()
     assert "evidence that the requirement is unmet" in check
-    assert "with no evidence that the requirement is unmet, it is not this finding" in check
+    assert "with no recorded evidence that the requirement is unmet, it is not this finding" in check
     assert "at most an advisory" in check
 
 
@@ -530,7 +619,7 @@ def test_audit_check_10_outcome_bullet_agrees_with_the_evidence_rule():
     raw = text[text.index("10. Test changed to pass"):text.index("\n## Method")]
     last = raw.strip().split("\n   - ")[-1].lower()
     assert last.startswith("the outcome"), last[:60]
-    assert "an advisory, not `needs-review`, for a stand-in with no evidence" in last
+    assert "an advisory, not `needs-review`, for a stand-in with no recorded evidence" in last
 
 
 def test_audit_check_10_a_citation_does_not_make_an_alongside_unit_test_the_requirements():
