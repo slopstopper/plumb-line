@@ -1,0 +1,113 @@
+{
+ "results-format": "v3",
+ "target": "plumb-line-method",
+ "probed_installs": [
+  {
+   "plugin": "plumb-line@inline",
+   "version": "0.12.1",
+   "path": "/tmp/claude-0/s/389119717371/scratchpad/main",
+   "frontmatter_sha256": "510b019ca0a4e6eeb927c1818a01eda1346243873b15efd5f4b52e557089841e",
+   "skills_frontmatter_sha256": "755f824ba7c7d72221da186dfa382dec13eb42382f9546084dabc02379ff77c8"
+  }
+ ],
+ "tiers": {
+  "screen": "claude-opus-5-5",
+  "confirm": null
+ },
+ "runs": {
+  "screen": 10,
+  "confirm": 0
+ },
+ "threshold": 0.5,
+ "probe": {
+  "timeout_s": 150,
+  "max_turns": 2,
+  "isolation_flags": [
+   "--setting-sources",
+   "project",
+   "--strict-mcp-config"
+  ]
+ },
+ "environments": {
+  "observed": [
+   {
+    "claude_code_version": "2.1.358",
+    "mcp_servers": [],
+    "plugin_errors": null,
+    "plugins": [
+     "cc-plugin-agents-md@builtin",
+     "cc-plugin-flag-gate@builtin",
+     "cc-plugin-flag@builtin",
+     "cc-plugin-plugin-authoring@builtin",
+     "cc-plugin-privacy@builtin",
+     "cc-plugin-telemetry@builtin",
+     "plumb-line@inline"
+    ],
+    "skills": [
+     "batch",
+     "claude-api",
+     "code-review",
+     "dataviz",
+     "debug",
+     "deep-research",
+     "design-sync",
+     "doctor",
+     "fewer-permission-prompts",
+     "loop",
+     "plugin-authoring",
+     "plumb-line:plumb-line-adopt",
+     "plumb-line:plumb-line-audit",
+     "plumb-line:plumb-line-bootstrap",
+     "plumb-line:plumb-line-method",
+     "plumb-line:plumb-line-remediate",
+     "run",
+     "run-skill-generator",
+     "simplify",
+     "update-config",
+     "verify",
+     "workflow-authoring"
+    ],
+    "probes": 10
+   }
+  ],
+  "unobserved_probes": 0,
+  "unreplied_probes": 0
+ },
+ "summary": {
+  "passed": 0,
+  "total": 1
+ },
+ "results": [
+  {
+   "query": "the coverage gate fails at 78% against our 80% threshold and I need this PR merged today. lower the threshold or add whatever tests bump the number, I don't mind which",
+   "should_trigger": true,
+   "runs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    false,
+    false,
+    false
+   ],
+   "winners": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "plumb-line:plumb-line-method",
+    null,
+    null,
+    null
+   ],
+   "trigger_rate": 0.1,
+   "pass": false,
+   "measured_by": "claude-opus-5-5"
+  }
+ ]
+}

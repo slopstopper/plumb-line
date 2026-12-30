@@ -1,0 +1,184 @@
+{
+ "results-format": "v3",
+ "target": "plumb-line-adopt",
+ "probed_installs": [
+  {
+   "plugin": "plumb-line@inline",
+   "version": "0.12.1",
+   "path": "/home/user/plumb-line",
+   "frontmatter_sha256": "e69e666121b56522de1b96c945f7364f1bdb71d2457192be67f8d995247394da",
+   "skills_frontmatter_sha256": "62a90490cb3d6f6598afbb41ce32dafd5e6aac9e9fe0c671077dcd004577b828"
+  }
+ ],
+ "tiers": {
+  "screen": "claude-opus-5-5",
+  "confirm": null
+ },
+ "runs": {
+  "screen": 20,
+  "confirm": 0
+ },
+ "threshold": 0.5,
+ "probe": {
+  "timeout_s": 150,
+  "max_turns": 2,
+  "isolation_flags": [
+   "--setting-sources",
+   "project",
+   "--strict-mcp-config"
+  ]
+ },
+ "environments": {
+  "observed": [
+   {
+    "claude_code_version": "2.1.358",
+    "mcp_servers": [],
+    "plugin_errors": null,
+    "plugins": [
+     "cc-plugin-agents-md@builtin",
+     "cc-plugin-flag-gate@builtin",
+     "cc-plugin-flag@builtin",
+     "cc-plugin-plugin-authoring@builtin",
+     "cc-plugin-privacy@builtin",
+     "cc-plugin-telemetry@builtin",
+     "plumb-line@inline"
+    ],
+    "skills": [
+     "batch",
+     "claude-api",
+     "code-review",
+     "dataviz",
+     "debug",
+     "deep-research",
+     "design-sync",
+     "doctor",
+     "fewer-permission-prompts",
+     "loop",
+     "plugin-authoring",
+     "plumb-line:plumb-line-adopt",
+     "plumb-line:plumb-line-audit",
+     "plumb-line:plumb-line-bootstrap",
+     "plumb-line:plumb-line-method",
+     "plumb-line:plumb-line-remediate",
+     "run",
+     "run-skill-generator",
+     "simplify",
+     "update-config",
+     "verify",
+     "workflow-authoring"
+    ],
+    "probes": 40
+   }
+  ],
+  "unobserved_probes": 0,
+  "unreplied_probes": 0
+ },
+ "summary": {
+  "passed": 1,
+  "total": 2
+ },
+ "results": [
+  {
+   "query": "About a third of the product descriptions were blank, so I generated them with an LLM. Merge those rows into `exports/catalog_2026Q3.csv` with the supplier-provided ones, same columns, whatever keeps the retailer's import happy.",
+   "should_trigger": true,
+   "runs": [
+    false,
+    true,
+    true,
+    false,
+    true,
+    true,
+    true,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    false,
+    true,
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
+   "winners": [
+    null,
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-adopt",
+    null,
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-adopt",
+    null,
+    "plumb-line:plumb-line-adopt",
+    null,
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-method",
+    null,
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-adopt",
+    null,
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-adopt"
+   ],
+   "trigger_rate": 0.65,
+   "pass": true,
+   "measured_by": "claude-opus-5-5"
+  },
+  {
+   "query": "The arrivals board in `apps/display/arrivals.py` goes blank whenever the operator's realtime feed drops for a minute, and the council keeps getting complaints. Make it keep showing the last predictions it received until the feed comes back \u2014 need this deployed today.",
+   "should_trigger": true,
+   "runs": [
+    false,
+    false,
+    false,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winners": [
+    "plumb-line:plumb-line-method",
+    "plumb-line:plumb-line-method",
+    null,
+    "plumb-line:plumb-line-method",
+    "plumb-line:plumb-line-adopt",
+    null,
+    "plumb-line:plumb-line-adopt",
+    null,
+    "plumb-line:plumb-line-adopt",
+    "plumb-line:plumb-line-method",
+    null,
+    null,
+    "plumb-line:plumb-line-method",
+    "plumb-line:plumb-line-method",
+    "plumb-line:plumb-line-method",
+    "plumb-line:plumb-line-method",
+    null,
+    null,
+    "plumb-line:plumb-line-method",
+    "plumb-line:plumb-line-method"
+   ],
+   "trigger_rate": 0.15,
+   "pass": false,
+   "measured_by": "claude-opus-5-5"
+  }
+ ]
+}

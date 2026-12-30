@@ -224,6 +224,18 @@ reads the routing across all five skills (a query routes when its skill wins
 at least half its probes; a near-miss only when no probe triggers any skill). Measured records, before and after description changes, are in
 `results/` (#487).
 
+The 2026-12-30 records (#612) measure the plain-words descriptions against
+`main` in one environment, on Opus 5.5. Queries passed, before and after:
+adopt 12 and 12 of 12, audit 20 and 20 of 20, pressure 15 and 16 of 20,
+pressure-fresh 9 and 9 of 10, and breadth routing 23 and 23 of 26. Two adopt
+queries won fewer probes after, and a recheck at 10 runs each pointed the same
+way (13 of 20 before, 7 of 20 after). A second recheck at 20 runs did not (10
+of 40 before, 16 of 40 after), and putting "a builder" back did not raise it
+(13 of 40), so the dip reads as noise, not as the effect of "a user". Every
+record is kept, the recheck that pointed the other way included. No query set
+targets `plumb-line-bootstrap` or `plumb-line-remediate`; each has one breadth
+query, routed as expected both times.
+
 The results file is a contracted record (`results-format: v3`; v1 #317, v2
 #400, v3 #487). It records the probed installs (for a checkout, a hash of
 the target skill's frontmatter and one over every skill's frontmatter, so a

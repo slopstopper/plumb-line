@@ -770,3 +770,16 @@ def test_audit_catalogue_uses_the_revision_2_class_names():
     for old, new in _RENAMED_CLASSES.items():
         assert old not in classes and new in classes, (old, new, classes)
     assert "partial/stub/planned" in catalogue           # P6's level, not `mock`
+
+
+def test_the_breadth_query_labels_name_principles_as_the_ruleset_does():
+    # The `principle` labels are read by people only, so nothing else notices a
+    # rename (#593). The query texts are what a user might type: not checked.
+    ruleset = _read(_ROOT, "reference", "portable-principles.md")
+    names = {"P" + n: name for n, name in re.findall(r"^## Principle ([1-9]) — (.+)$", ruleset, re.M)}
+    names["Spine"] = re.search(r"^## The spine: (.+)$", ruleset, re.M).group(1)
+    labels = re.findall(r'^    "principle": "(.*)"$', _read(_ROOT, "evals", "trigger", "breadth-queries.json"), re.M)
+    cited = [c for label in labels for c in re.findall(r"(P[1-9]|Spine) — ([^()]+?)(?= \(|\)|$)", label)]
+    assert len(labels) == 26 and len(cited) == 16, (len(labels), len(cited))
+    for code, name in cited:
+        assert name.lower() == names[code].lower(), (code, name)
