@@ -9,7 +9,70 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+- **The SARIF adapter's import-linter parser is tested against 2.17** (was
+  2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
+  move together). Checked on the CI fixtures with 2.17: the broken
+  `python-data-pipeline` tree reports its one boundary violation with zero
+  unparsed lines. 2.16–2.17 tighten config validation (a config with no
+  contracts, unknown options or duplicate contract ids now errors) and deprecate
+  `--config` in favour of positional config files; neither changes the report
+  lines the parser reads.
+
+### Security
+- **Publishing waits for a human, and only tags on `main` release**
+  ([#715](https://github.com/slopstopper/plumb-line/issues/715)). Any pushed
+  `v*` tag used to publish, on any commit, including one on an unmerged
+  branch. The publish job now runs in the `release` environment, which waits
+  for the maintainer's approval; once the npm and PyPI trusted publishers are
+  pinned to that environment (`RELEASING.md` § The approval gate, a manual
+  step after merge), the registry refuses a run without it. The guard also
+  fails a tag whose commit is not on `main`. The gate holds only if the
+  credential that pushes a tag cannot also approve the run; `RELEASING.md`
+  states that limit. Held by
+  `test_publish_waits_for_the_release_environment` and
+  `test_guard_step_passes_a_main_commit_and_fails_a_branch_commit`, which runs
+  the guard's shell against a real repo. The environment's reviewer and the
+  registry pins are settings no test can see; `RELEASING.md` § The approval
+  gate lists them.
+- **The release job fetches nothing unlocked.** The publish job holds the
+  OIDC publishing credential, and two of its steps downloaded code that no
+  lock covered: an isolated `python -m build` fetched `setuptools` from PyPI
+  unpinned, and an `npm install -g` fetched a newer npm. The Python package now
+  builds with `--no-isolation` against a `setuptools` pinned with hashes in its
+  own `requirements-build.txt` (not the compiled `requirements-test.txt`, whose
+  Dependabot recompiles drop `setuptools`), and the job uses the npm bundled with Node 24,
+  asserting the >= 11.5.1 trusted-publishing floor. A test
+  (`test_publish_job_fetches_nothing_unlocked`) holds all three.
+- **Installed npm packages are signature-verified in CI.** The `javascript`
+  job runs `npm audit signatures` after `npm ci` for `primitives/js` and
+  `adapters/js`, so a tampered or substituted tarball fails even when its
+  lockfile integrity hash was regenerated alongside it. Held by
+  `test_js_installs_are_signature_verified`.
+- **The signature audit runs on one hash-pinned npm 11.** Node 22's bundled
+  npm 10 fails any package that has only keyless attestations, and from
+  2026-12-14 it failed `napi-postinstall@0.3.8` on every runner in two regions
+  and none elsewhere. Both Node jobs now audit with npm 11.21.3, checked
+  against a pinned SHA-512 before it is unpacked. This is narrower in one way:
+  a package with provenance but no registry-signed publish attestation no
+  longer fails CI. Registry signatures are still required, and attestations
+  that are present are still verified. Held by `test_js_installs_are_signature_verified` and
+  `test_audit_npm_fetch_refuses_a_tarball_with_the_wrong_hash`.
+- **Dependency install scripts never run in the JS packages**
+  ([#667](https://github.com/slopstopper/plumb-line/pull/667)).
+  `primitives/js/.npmrc` and `adapters/js/.npmrc` set `ignore-scripts=true`,
+  closing the install-time vector the 2026 Shai-Hulud npm worm used. npm then
+  skips the package's own hooks too, so the `prepublishOnly` hook was removed:
+  the pre-publish test gate is the `ci` job the release workflow requires.
+- **Dependabot lock rebuilds no longer break Python 3.11/3.12 installs.**
+  Dependabot resolves `requirements-test.txt` for a newer Python than the
+  `--python-version 3.11` it targets, so dependencies needed only on older
+  Pythons were dropped (`typing-extensions`, required by `anyio` below 3.13),
+  and `--require-hashes` installs then failed. `typing-extensions` is now a
+  direct entry in `requirements-test.in`, so every rebuild keeps it pinned.
+- **Dependabot holds new releases for 7 days** before proposing them (was
+  GitHub's 3-day default), across all four ecosystems. Security updates are
+  exempt from the hold.
 
 ## [0.12.1] — 2026-10-06
 

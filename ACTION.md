@@ -47,7 +47,7 @@ steps:
   - uses: actions/checkout@<sha>  # v7
   - uses: actions/setup-node@<sha>  # v6   (JS consumers)
   - run: npm ci                            # ESLint + the bootstrap-installed rules
-  - run: pip install import-linter==2.15   # Python consumers with a boundary contract (the tested version; see Tools)
+  - run: pip install import-linter==2.17   # Python consumers with a boundary contract (the tested version; see Tools)
   - uses: slopstopper/plumb-line@v0.12.1
     with:
       fail-on: findings   # or none, for incremental adoption
@@ -117,7 +117,7 @@ mode is about findings, never about the Action being unable to run at all
 | `js.boundary` | `node_modules/.bin/eslint` (walking up from `root`; Yarn PnP has no `node_modules` and reports `tool-missing`) | `npm ci` (eslint + eslint-plugin-import-x from the consumer's package.json) |
 | `js.provenance` | `node_modules/.bin/eslint` (walk-up from `root`, as above) | `npm ci` (eslint from the consumer's package.json) |
 | `js.output` | `node_modules/.bin/eslint` (walk-up from `root`, as above) | `npm ci` (eslint from the consumer's package.json) |
-| `python.boundary` | `lint-imports` | `pip install import-linter==2.15` (the version the text parser is tested against; unpinned installs may shift the report format ahead of this repo) |
+| `python.boundary` | `lint-imports` | `pip install import-linter==2.17` (the version the text parser is tested against; unpinned installs may shift the report format ahead of this repo) |
 | `python.provenance` | `python3` | `python3` on `PATH` |
 | `python.output` | `python3` | `python3` on `PATH` |
 | `baselines` | `node` | `node >= 22` on `PATH` |
@@ -202,7 +202,7 @@ continuation line becomes a `PL/unparsed` warning; and the importer-to-file
 mapping reads the singular `root_package` key from an ini-style config, so
 a config using `root_packages` (plural) or living in `pyproject.toml`
 yields results that are all `unlocated` (the module name is kept in the
-message). The parser is pinned to the tested import-linter version (`2.15`:
+message). The parser is pinned to the tested import-linter version (`2.17`:
 `IMPORT_LINTER_TESTED` in `adapters/sarif/assemble.py`, held equal to the
 `requirements-test.in` pin by a test), and the install hints above name
 that same version; an unpinned `pip install import-linter` on a consumer's

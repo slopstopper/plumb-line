@@ -17,6 +17,7 @@ are linked to it.
 
 - Release validation: [`records/validation/`](records/validation/), below.
 - The dogfood self-audits: [`dogfood.md`](dogfood.md).
+- Runs by other models: [below](#other-models).
 - Eval suite runs (`claude plugin eval`): [`records/evals/`](records/evals/),
   below.
 
@@ -61,6 +62,16 @@ and earlier ones not at all.
 | [0.3.0 release-harness record](records/validation/v0.3.0.md) | 2026-06-30 | in the record’s prose | — |
 | [v0.2.0 validation](records/validation/v0.2.0.md) | 2026-06-30 | in the record’s prose | — |
 | [Initial validation (v0.1.0, 2026-06-28), with two standing checks added 2026-06-29](records/validation/v0.1.0.md) | 2026-06-28 | in the record’s prose | — |
+
+## Other models
+
+Blind validation by models that aren't Claude ([#313](https://github.com/slopstopper/plumb-line/issues/313)),
+newest first. Each cell is runs passed out of runs made. A fixture passes the
+release rule only when every run does. These runs are not a release gate.
+
+| Model | Date | Agent | plumb-line | js-broken | py-broken | test-honesty broken | js-clean | py-clean | test-honesty clean | Format |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Qwen4-35B-A3B, Q4](records/validation/2026-12-30-qwen4-35b-a3b-ud-q4-k-xl.md) | 2026-12-30 | Pi | `57cbb04` | 3/3 | 3/3 | 1/3 | 3/3 | 2/3 | 0/3 | 18/18 |
 
 ## Eval suite runs
 

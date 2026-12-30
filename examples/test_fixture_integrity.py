@@ -12,7 +12,9 @@ This test locks the structural markers of each planted violation: present in
 test of the audit skill. Run with: `pytest -q examples/test_fixture_integrity.py`
 """
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parent
@@ -240,6 +242,123 @@ def test_release_publishes_only_after_the_whole_of_ci_passes():
     assert re.search(r"needs:\s*\[?[^\n]*\bci\b", publish), "publish only after ci passes"
     for step in ("npm test", "pytest -q examples", "pytest -q\n"):
         assert step not in publish, f"test step {step!r} copied into the publish job; CI owns tests"
+
+
+def test_publish_job_fetches_nothing_unlocked():
+    # The publish job holds id-token: write. Anything it downloads that is not
+    # hash-locked runs next to the publishing credential (the LiteLLM 1.107.0
+    # pattern, 2026-10). Isolated `python -m build` fetched setuptools from
+    # PyPI unpinned, and `npm install -g npm@…` fetched npm without a lock.
+    publish = _job(read(RELEASE_WORKFLOW), "release")
+    assert "python -m build --no-isolation" in publish, \
+        "build the Python package against the hashed lock, not an isolated env"
+    assert "npm install -g" not in publish, \
+        "use the npm bundled with setup-node; no registry fetch in the publish job"
+    # The build backend is pinned in its own hashed file, not the compiled
+    # lock: Dependabot drops setuptools whenever it recompiles that lock.
+    assert "pip install --require-hashes -r requirements-build.txt" in publish, \
+        "the publish job must install the hashed build backend before building"
+    build = read(EXAMPLES.parent / "requirements-build.txt")
+    assert re.search(r"^setuptools==\S+ \\\n\s+--hash=sha256:", build, re.M), \
+        "setuptools (the --no-isolation build backend) must be pinned with hashes in requirements-build.txt"
+
+
+def test_publish_waits_for_the_release_environment():
+    # #715: any pushed v* tag used to publish, from any commit. The publish job
+    # now runs in the `release` environment, whose required reviewer must
+    # approve before it starts, and the npm + PyPI trusted publishers accept
+    # only that environment. This test holds the workflow side; the reviewer
+    # and the registry pins are settings no test can see (RELEASING.md).
+    publish = _job(read(RELEASE_WORKFLOW), "release")
+    assert re.search(r"^    environment:\s*(name:\s*)?release\s*$|^    environment:\n\s+name:\s*release\s*$",
+                     publish, re.M), \
+        "the publish job must run in the `release` environment (approval gate)"
+
+
+def test_guard_requires_the_tagged_commit_to_be_on_main():
+    # #715: a tag can point at any commit, including one on an unmerged branch.
+    # The guard fails unless the tagged commit is already on main, which only
+    # changes through review. It needs full history to answer that.
+    guard = _job(read(RELEASE_WORKFLOW), "guard")
+    checkout = re.search(r"- uses: actions/checkout@[0-9a-f]{40}[^\n]*\n((?:        [^\n]*\n)*)", guard)
+    assert checkout and re.search(r"^        with:\n(?:          [^\n]*\n)*?          fetch-depth: 0\b",
+                                  checkout.group(1), re.M), \
+        "the guard's checkout step itself must set fetch-depth: 0 (history to check ancestry)"
+    step, _ = workflow_step(RELEASE_WORKFLOW, "Guard — tagged commit is on main")
+    assert 'git merge-base --is-ancestor "$GITHUB_SHA" origin/main' in step
+    assert "::error::" in step and "exit 1" in step, "a tag off main must fail the release"
+
+
+def test_guard_step_passes_a_main_commit_and_fails_a_branch_commit(tmp_path):
+    # The step's own shell, run for real against a throwaway repo shaped like
+    # the Actions checkout (origin/main as a remote-tracking ref).
+    step, _ = workflow_step(RELEASE_WORKFLOW, "Guard — tagged commit is on main")
+    script = "\n".join(line[10:] for line in step.split("run: |\n", 1)[1].splitlines())
+
+    def git(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    origin.mkdir()
+    ident = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    git("init", "-q", "-b", "main", cwd=origin)
+    git(*ident, "commit", "-q", "--allow-empty", "-m", "on main", cwd=origin)
+    git("checkout", "-q", "-b", "agent-branch", cwd=origin)
+    git(*ident, "commit", "-q", "--allow-empty", "-m", "off main", cwd=origin)
+    git("clone", "-q", str(origin), str(clone), cwd=tmp_path)
+    on_main = git("rev-parse", "origin/main", cwd=clone)
+    off_main = git("rev-parse", "origin/agent-branch", cwd=clone)
+
+    def run(sha):
+        env = {**os.environ, "GITHUB_SHA": sha, "GITHUB_REF_NAME": "v9.9.9"}
+        return subprocess.run(["bash", "-e", "-c", script], cwd=clone, env=env,
+                              capture_output=True, text=True)
+
+    ok, bad = run(on_main), run(off_main)
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    assert bad.returncode == 1 and "::error::" in bad.stdout, bad.stdout + bad.stderr
+
+
+def test_js_installs_are_signature_verified():
+    # A tampered or substituted tarball installs cleanly from a lockfile whose
+    # integrity hash was regenerated alongside it; the registry signature is
+    # the independent check. Both published-path JS packages must verify it.
+    js = _job(read(CI_WORKFLOW), "javascript")
+    for pkg in ("primitives/js", "adapters/js"):
+        step = js[js.index(f"working-directory: {pkg}"):]
+        step = step[:step.find("\n      - ")] if "\n      - " in step else step
+        assert re.search(r'npm ci && node "\$AUDIT_NPM" audit signatures && npm test', step), \
+            f"{pkg}: npm ci must be followed by the signature audit, run with the pinned npm"
+    # The npm that does the verifying is itself fetched, so it is pinned by
+    # content hash, and the hash is checked before anything is unpacked.
+    fetch = js[js.index("- name: fetch the npm that audits signatures"):js.index("working-directory: primitives/js")]
+    assert re.search(r"AUDIT_NPM_SHA512: [0-9a-f]{128}\n", fetch), "pin the auditing npm by sha512"
+    assert -1 < fetch.find("sha512sum --check") < fetch.find("tar -x"), "check the hash before unpacking"
+
+
+def test_audit_npm_fetch_refuses_a_tarball_with_the_wrong_hash(tmp_path):
+    # The step's own shell, with curl replaced by one that serves a different
+    # but well-formed npm tarball: only the hash check can stop it. (Junk bytes
+    # would also fail in tar, and pass this test with the check disabled.)
+    step, _ = workflow_step(CI_WORKFLOW, "fetch the npm that audits signatures (hash-pinned)")
+    script = "\n".join(line[10:] for line in step.split("run: |\n", 1)[1].splitlines())
+    cli = tmp_path / "src" / "package" / "bin" / "npm-cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("// not npm\n")
+    tgz = tmp_path / "other.tgz"
+    subprocess.run(["tar", "-czf", str(tgz), "-C", str(tmp_path / "src"), "package"], check=True)
+    fake = tmp_path / "bin" / "curl"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\ncp "{tgz}" "$2"\n')
+    fake.chmod(0o755)
+    env_file = tmp_path / "env"
+    env = {**os.environ, "PATH": f"{fake.parent}:{os.environ['PATH']}", "RUNNER_TEMP": str(tmp_path),
+           "GITHUB_ENV": str(env_file), "AUDIT_NPM_VERSION": "0.0.0", "AUDIT_NPM_SHA512": "0" * 128}
+    r = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True)
+    assert r.returncode != 0 and "FAILED" in r.stdout, r.stdout + r.stderr
+    assert not (tmp_path / "audit-npm" / "package").exists(), "a rejected tarball must not be unpacked"
+    assert not env_file.exists(), "a rejected tarball must not be exported as the auditing npm"
 
 
 # --- test-honesty fixture (#486): tests changed so an unmet requirement reads as met ---

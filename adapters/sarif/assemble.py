@@ -88,7 +88,7 @@ _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 # run_checks.py names the same version so a consumer runs what we parsed. The
 # upstream ask for a machine-readable `--format json`, which would retire
 # this parser, is https://github.com/seddonym/import-linter/issues/291 (#376).
-IMPORT_LINTER_TESTED = "2.15"
+IMPORT_LINTER_TESTED = "2.17"
 _IL_VIOLATION = re.compile(r"^- (?P<importer>[\w.]+) -> (?P<imported>[\w.]+) \((?P<lines>l\.[^)]*)\)$")
 _IL_LINENO = re.compile(r"l\.(\d+|\?)")
 _IL_HEADER = re.compile(r"^(?P<a>[\w.]+) is not allowed to import (?P<b>[\w.]+):$")

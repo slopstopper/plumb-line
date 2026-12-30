@@ -26,14 +26,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - name: The 3 release manifests must report the same version
         run: node scripts/check-versions.mjs
       - name: The plugin-bundled primitive must not drift from primitives/
         run: node scripts/check-bundle-sync.mjs
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.11"
       # Runs on every PR, not just releases: stale wire-version prose arrives
@@ -67,15 +67,39 @@ jobs:
         node: ["22", "24"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: ${{ matrix.node }}
+      - name: fetch the npm that audits signatures (hash-pinned)
+        # Node 22 bundles npm 10, whose `audit signatures` fails a package that
+        # has only keyless (Sigstore) attestations (EMISSINGSIGNATUREKEY). From
+        # 2026-12-14 that failed napi-postinstall@0.3.8 on every westus2 and
+        # us-west-2 runner and on no other. The npm pinned here verifies those
+        # attestations instead (npm 11.9.0 and older cannot; do not pin lower).
+        # Trade-off: a package with provenance but no registry-signed publish
+        # attestation no longer fails; registry signatures are still required.
+        # Dependabot does not bump this pin: change version and hash together.
+        # Installs and tests keep using the npm bundled with each Node.
+        env:
+          AUDIT_NPM_VERSION: 11.21.3
+          AUDIT_NPM_SHA512: e427fe8c4f9772d6e11ffce338ea970be8adcbb79e73f4e4938425dfcb5feb0fb586da76c183c7984e1cd51d44b370d8db6ec0735e3e48bae5609c2406271b4e
+        run: |
+          dir="$RUNNER_TEMP/audit-npm"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/npm.tgz" "https://registry.npmjs.org/npm/-/npm-$AUDIT_NPM_VERSION.tgz"
+          echo "$AUDIT_NPM_SHA512  $dir/npm.tgz" | sha512sum --check
+          tar -xzf "$dir/npm.tgz" -C "$dir"
+          echo "AUDIT_NPM=$dir/package/bin/npm-cli.js" >> "$GITHUB_ENV"
       - name: primitives/js — provenance primitive
         working-directory: primitives/js
-        run: npm ci && npm test
+        # audit signatures: every installed package must carry a valid npm
+        # registry signature, so a tampered or substituted tarball fails here.
+        run: npm ci && node "$AUDIT_NPM" audit signatures && npm test
       - name: adapters/js — enforcement adapters
         working-directory: adapters/js
-        run: npm ci && npm test
+        # audit signatures: every installed package must carry a valid npm
+        # registry signature, so a tampered or substituted tarball fails here.
+        run: npm ci && node "$AUDIT_NPM" audit signatures && npm test
       - name: conformance report (envelope schema)
         run: node primitives/conformance/report.mjs
       - name: conformance against the plugin-bundled copy
@@ -90,7 +114,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - name: ESLint — primitives/js
@@ -99,7 +123,7 @@ jobs:
       - name: ESLint — adapters/js
         working-directory: adapters/js
         run: npm ci && npm run lint
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - name: install lint deps (hash-pinned)
@@ -119,7 +143,7 @@ jobs:
         python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
       - name: adapters — guarded imports work with NO extras installed
@@ -138,7 +162,7 @@ jobs:
       # ci) and the SARIF assembler's end-to-end test right after — moved
       # ahead of adapters/sarif for that reason (#118). Still covers
       # scripts/test_bundle_sync.py further down this job.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - name: JS fixture toolchain (real ESLint for the SARIF end-to-end test; vitest for the honest-deferral proof)
@@ -232,10 +256,10 @@ jobs:
         tree: [broken, clean]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - name: consumer toolchain (what a real consumer's workflow provides)

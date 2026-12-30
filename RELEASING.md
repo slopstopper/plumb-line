@@ -68,10 +68,13 @@ fix-only release is a patch.
    node scripts/check-versions.mjs v0.3.0   # local pre-flight: tag == manifests
    git tag v0.3.0 && git push origin v0.3.0
    ```
-6. **Watch the Release workflow.** Its first step re-runs the guard
-   (`check-versions.mjs <tag>` + a CHANGELOG `## [<version>]` check); if the tag
-   doesn't match the manifests or the CHANGELOG has no section for it, the run
-   fails *before* publishing. Then it runs the full suite and publishes,
+6. **Watch the Release workflow.** Its guard checks the tagged commit is on
+   `main`, then re-runs `check-versions.mjs <tag>` + a CHANGELOG
+   `## [<version>]` check; if the tag is off `main`, doesn't match the
+   manifests, or the CHANGELOG has no section for it, the run fails *before*
+   publishing. Then it runs the full suite, **waits for your approval** (the
+   `release` environment — see [The approval gate](#the-approval-gate); a push
+   notification in the GitHub mobile app, tap *Approve*), and publishes,
    puts the write-up at the top of the GitHub release if one shipped with
    the release (otherwise it opens a `Content draft due: v<version>` issue),
    and pings
@@ -133,9 +136,57 @@ shell, the human taps the rest:
   create tag `v<version>` on `main` → Publish**. Both trigger the same workflow;
   the GitHub-release step is idempotent, so route (b) does not collide with it.
 
-The tag push is the one irreversible, outward step (it publishes to npm + PyPI),
-so Claude treats it as requiring an explicit human go-ahead — it will not tag on
-its own.
+- **Approve the publish** — the run pauses before publishing; approve it from
+  the GitHub mobile app's notification (or the run page). **Approve only a
+  release you asked for.** An approval request you did not expect is the gate
+  catching something: reject it.
+
+The tag push starts the one irreversible, outward step (publishing to npm +
+PyPI), so Claude treats it as requiring an explicit human go-ahead — it will not
+tag on its own. That is an instruction, and instructions can be talked around;
+the approval gate below is what holds if one is — **provided the credential
+that pushed the tag cannot also approve the run** (see the limit below).
+
+## The approval gate
+
+Any credential that can push could once publish: a `v*` tag on any commit ran
+the release ([#715](https://github.com/slopstopper/plumb-line/issues/715)).
+Two layers now stand between a tag and the registries:
+
+1. **The `release` environment** (load-bearing). The publish job waits for the
+   environment's required reviewer, and — once step 3 below is done — the npm
+   and PyPI trusted publishers accept only runs in that environment, so a
+   branch that edits `release.yml` to drop the environment is refused by the
+   registry. A branch that edits out the guard but keeps the environment still
+   waits for approval: that request is then the only check, which is why you
+   approve only releases you asked for.
+2. **The tagged commit must be on `main`** (cheap). Checked in the guard; a
+   branch that edits `release.yml` escapes it, which is why layer 1 exists.
+
+**The limit.** Approval can be given through the API as well as by tapping. A
+credential acting as the maintainer that can review deployments (a `gh`
+login with `repo` scope, or a fine-grained token with **Deployments: write**)
+can approve its own run, and the gate is then only as strong as the agent's
+instructions. Agents should push with a credential that cannot review
+deployments; until that is set up and tested, treat the gate as holding
+against everything except a hijacked agent using such a credential.
+
+Tests hold the workflow side (`examples/test_fixture_integrity.py`). **No test
+can see the settings** — the environment's reviewer and the registry pins.
+They are set by hand, once, in this order (pinning first would fail the next
+release; merging before the environment exists would let GitHub create it
+with no reviewer):
+
+1. Repo **Settings → Environments → New environment** `release` →
+   **Required reviewers**: the maintainer. Leave **Prevent self-review off**:
+   a tag Claude pushes runs as the maintainer, who must be able to approve it.
+2. Merge the workflow change.
+3. npm: each package's **Settings → Trusted Publisher** → set
+   **Environment name** `release`. PyPI: **Publishing** → edit the GitHub
+   publisher → **Environment name** `release`.
+
+To check it still holds: a release run should show *Waiting* on the
+`release` job until approved.
 
 ## The guard that prevents drift
 
