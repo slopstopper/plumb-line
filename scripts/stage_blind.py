@@ -13,8 +13,9 @@ node_modules is not the fixture), without VIOLATIONS.md and README.md and
 without any line containing "violation". Every modification date is the same,
 since only annotated files are rewritten and a newer date would mark them.
 
-What this cannot hide is the set itself: two copies of a project are identical
-and one is not. An auditor must not read outside its own copy.
+What this cannot hide is the set itself: in the default one, two copies of a
+project are identical and one is not. So a run that looked at another copy is
+void (examples/AUDIT-EXPECTATIONS.md, step 2).
 
 The default is the release harness's set: two copies of each broken variant and
 one of each clean one. For Part 1b (remediate):
@@ -31,6 +32,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -44,9 +46,9 @@ PROJECTS = {
     "test-honesty": "loyalty",
 }
 KEY_FILES = ("VIOLATIONS.md", "README.md")
-# Either word on its own, wherever it is: no fixture needs them, and a pattern for
-# the telling uses would miss the next way of saying it. "cleanup" is not one.
-_TELL = re.compile(r"violation|(?<![a-z])(?:broken|clean)(?![a-z])", re.I)
+# Any use, "cleanup" included: no fixture needs these words, a pattern for the
+# telling uses would miss the next way of saying it, and a refusal costs a rename.
+_TELL = re.compile(r"broken|clean|violation", re.I)
 
 
 class Refused(Exception):
@@ -128,18 +130,30 @@ def stage(work, key, fixtures, runs):
         names.add(secrets.token_hex(4))
     mapping = {name: {"fixture": f, "variant": v, "path": str(work / name / PROJECTS[f])}
                for name, (f, v, _) in zip(names, wanted)}
-    # The key first, so a failure cannot leave copies nobody can tell apart.
+    # The key before the copies, so there are never copies nobody can tell apart;
+    # on a failure both go, so there is never a key to copies that do not exist.
     # Sorted by id, so its order says nothing either.
+    wrote_key, made_work, doing = False, not work.exists(), "cannot stage"
     try:
+        work.mkdir(parents=True, exist_ok=True)
+        doing = "cannot write the key file"
         key.parent.mkdir(parents=True, exist_ok=True)
         with key.open("x", encoding="utf-8") as f:
+            wrote_key = True
             f.write(json.dumps({"commit": commit, "runs": dict(sorted(mapping.items()))}, indent=2) + "\n")
+        doing = "cannot stage"
+        for run, (_, _, files) in zip(mapping.values(), wanted):
+            _write(Path(run["path"]), files)
+        for path in work.rglob("*"):
+            os.utime(path, (date, date))
     except OSError as e:
-        raise Refused(f"cannot write the key file: {e}") from e
-    for run, (_, _, files) in zip(mapping.values(), wanted):
-        _write(Path(run["path"]), files)
-    for path in work.rglob("*"):
-        os.utime(path, (date, date))
+        for name in mapping:
+            shutil.rmtree(work / name, ignore_errors=True)
+        if wrote_key:
+            key.unlink(missing_ok=True)
+        if made_work and work.is_dir():
+            work.rmdir()
+        raise Refused(f"{doing}: {e}") from e
     return sorted(run["path"] for run in mapping.values())
 
 
@@ -160,7 +174,7 @@ def main(argv=None):
         print(f"stage_blind: {e}", file=sys.stderr)
         return 1
     print("\n".join(paths))
-    print("Open the key file only to score. An auditor gets one path, and must not read outside it.")
+    print("Open the key file only to score. Give an auditor one path; a run that looked at another copy is void.")
     return 0
 
 

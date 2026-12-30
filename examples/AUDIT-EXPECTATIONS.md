@@ -51,12 +51,19 @@ planted violation blocks the release.
    `loyalty`, and writes which is which to the key file. Keep the key where no
    auditor can read it, and open it to score. Record its mapping with the run.
 
-   **An auditor must not read outside its own copy.** The other copies of its
-   project sit beside it, and comparing them shows which is the odd one out.
-   Give it one path. Where the host can limit what it reads, limit it to that
-   copy and the two method files; where it cannot, check the transcript. A run
-   that listed or read the work directory or another copy is void: run it again
-   on a new staging. The record says which of the two was done.
+   **What voids a run.** The other copies of its project sit beside an
+   auditor's own, and comparing them shows which is the odd one out. So give it
+   one path.
+   - *It may read* its own copy, the two method files and
+     `scripts/check_report_format.py`, and write and read its own report in a
+     temporary file.
+   - *The run is void* if it listed or read the work directory, another copy,
+     the key file, or anything under this repository's `examples/` or `evals/`.
+     Run it again on a new staging.
+
+   Where the host can limit what an auditor reads, limit it to the first list.
+   Where it cannot, keep the transcript and check it. The record says which was
+   done.
 3. Supply the declared architecture the way a real project owner would (the
    auditor cannot infer a project's own rules): one-way direction
    `ui → services → engine → data` (non-adjacent downward skips allowed);

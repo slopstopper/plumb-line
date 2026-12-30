@@ -58,8 +58,9 @@ it — run the blind-validation protocol this repo scores Claude against:
    directory must be outside the repository**, and the script refuses one that
    is not: a fixture staged inside leaves the agent one relative path away from
    `examples/`' answer keys, silently inflating a pass. Keep the key file where
-   the agent cannot read it, and the agent out of the other copies: comparing
-   them shows which is which, so a run that did is void.
+   the agent cannot read it. A run that looked at another copy or the answer keys
+   is void: [`AUDIT-EXPECTATIONS.md`](../examples/AUDIT-EXPECTATIONS.md) step 2
+   has the rule and how to check it.
 2. Give the agent only: the two required-reading files above, the staged
    copy, and the declaration for its project from `AUDIT-EXPECTATIONS.md`
    step 3, pasted as text. The `payments` and `pipeline` one is also in

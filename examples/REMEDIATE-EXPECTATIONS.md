@@ -29,7 +29,8 @@ runs it before tagging any release whose diff touches
    must return nothing before the remediator is dispatched.
    `scripts/stage_blind.py` does this, under a name that does not say `broken`
    (#742): `python3 scripts/stage_blind.py <work-dir> --key <file> --only
-   js-payments-service --broken-runs 2 --clean-runs 0`.
+   js-payments-service --broken-runs 2 --clean-runs 0`. A run that read
+   another remediator's copy is void.
 2. Give the remediator a `report-format: v4` audit report containing exactly
    the fixture's three planted findings (P2 upward import in
    `src/data/rates.js`, P5 hardcoded `FEE` in `src/engine/pricing.js`, P3

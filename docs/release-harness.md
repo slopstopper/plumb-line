@@ -40,8 +40,9 @@ Follow the blind protocol in
    showed the same gap; one run can pass or miss by luck.
    Stage the copies with `python3 scripts/stage_blind.py <work-dir> --key
    <file>`, whose default is this set, under names that do not say which variant
-   a copy is (#742). A run that read outside its own copy is void
-   (`AUDIT-EXPECTATIONS.md` step 2).
+   a copy is (#742). A run that looked at another copy, the key or
+   the answer keys is void; `AUDIT-EXPECTATIONS.md` step 2 has the rule and how
+   to check it.
 2. Each auditor reads ONLY `skills/plumb-line-audit/SKILL.md`,
    `reference/portable-principles.md`, and the target dir. **Point it at the
    file in the checkout under test, never at the installed plugin skill by

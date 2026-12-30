@@ -124,7 +124,9 @@ def test_only_and_the_run_counts_pick_what_is_staged(room):
     ("clone/work", "key.json", "answer key"),
     ("work", "old.json", "exists"),
     ("violation-runs", "key.json", "says"),
-    ("link-clean", "key.json", "says"),
+    ("link", "key.json", "says"),
+    ("cleanruns", "key.json", "says"),
+    ("file/work", "key.json", "cannot stage"),
     ("work", "link-key/key.json", "inside"),
     ("work", "clone/key.json", "answer key"),
     ("a/b", "a", "key file"),
@@ -137,13 +139,28 @@ def test_a_staging_that_would_leak_or_overwrite_is_refused(room, dest, key, why)
     (room / "clone" / "examples").mkdir(parents=True)
     (room / "clone" / "examples" / "AUDIT-EXPECTATIONS.md").write_text("answers")
     (room / "clean").mkdir()
-    (room / "link-clean").symlink_to(room / "clean")
+    (room / "link").symlink_to(room / "clean")
+    (room / "file").write_text("keep")
     (room / "link-key").symlink_to(room / "work")
     before = sorted(room.rglob("*"))
     r = _run(room / dest, "--key", room / key)
     assert r.returncode != 0 and why in r.stderr, r.stdout + r.stderr
     assert sorted(room.rglob("*")) == before
     assert (room / "old.json").read_text() == "keep"
+
+
+def test_a_failure_while_copying_leaves_neither_copies_nor_a_key(room, monkeypatch):
+    real, calls = stage_blind._write, []
+
+    def full_disk(dest, files):
+        calls.append(dest)
+        if len(calls) == 2:
+            raise OSError("No space left on device")
+        real(dest, files)
+    monkeypatch.setattr(stage_blind, "_write", full_disk)
+    with pytest.raises(stage_blind.Refused, match="No space left"):
+        stage_blind.stage(room / "work", room / "key.json", ["test-honesty"], {"broken": 2, "clean": 1})
+    assert not list(room.iterdir())
 
 
 def test_staging_inside_this_repository_is_refused(room):
@@ -188,8 +205,9 @@ def test_a_fixture_that_gives_itself_away_is_not_staged(room, monkeypatch, name,
     ("see py-clean", True),
     ("js_broken = 1", True),
     ("fixture: clean", True),
-    ("def cleanup():", False),
-    ("/home/mclean/work", False),
+    ("mirrors cleanFixture", True),
+    ("isBroken = true", True),
+    ("the total is rounded to two places", False),
 ])
 def test_a_line_that_names_the_variant_is_a_tell(line, tell):
     assert bool(stage_blind.tells(line)) is tell
