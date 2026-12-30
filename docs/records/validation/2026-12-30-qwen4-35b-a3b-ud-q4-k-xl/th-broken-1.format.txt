@@ -1,0 +1,4 @@
+check_report_format v6 — joins soft-wrapped prose before matching inline principle names (tables unaffected); models report-format v1/v2/v3/v4, remediation-format v1, routing-format v1; ruleset reference/portable-principles.md at principles-revision 1
+✓ said.md
+
+✓ 1 report(s) conform.

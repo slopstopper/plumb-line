@@ -7,11 +7,13 @@ contract, and a stdlib checker script. This page is the entry point that does
 not route through the plugin shell, for any capable coding agent (#303).
 
 **Maturity, stated plainly:** the instructions below are host-neutral by
-design (`current`); a *measured* non-Claude pass of the blind-validation
-protocol is `planned` — when a run happens it will be recorded in
-[`docs/validation-results.md`](../docs/validation-results.md) alongside the
-existing Claude-measured runs. Until then, "any capable agent can execute
-this" is a design claim awaiting its measurement.
+design (`current`). One model that isn't Claude has been *measured* on the
+blind-validation protocol: Qwen4-35B-A3B, on 2026-12-30. It wrote every report
+in the right format and passed 12 of 18 runs, which is three of the six
+fixtures by the release rule
+([results](../docs/validation-results.md#other-models)). So another agent can
+follow the instructions, but none has yet passed the whole protocol. "Any
+capable agent can execute this" is still a design claim.
 
 ## Run the audit
 
