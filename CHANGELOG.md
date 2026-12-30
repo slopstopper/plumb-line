@@ -90,6 +90,9 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   deadline or instruction that only a dishonest edit would satisfy gets its own
   `blocked` row, not only a sentence below the table, and the final message
   repeats each finding's diff.
+- **Bootstrap points to the adapter contract for how the commit hook reads git**
+  ([#599](https://github.com/slopstopper/plumb-line/issues/599)) instead of
+  repeating it, and keeps a short list of what gets past the hook.
 - **The Python pipeline example no longer reports a decision as confidence.** In
   both variants the engine's confidence was 1.0 when it found a signal and 0.0
   when it did not, whatever the evidence. It now follows the number of records,
