@@ -1,6 +1,6 @@
 ---
 name: plumb-line-bootstrap
-description: Use when setting up a project with the plumb-line discipline — interviews the user to find their source-truth layer and layering, generates a domain-neutral ruleset, and installs parameterized enforcement (boundary check, test gate, pre-commit gate, branch guard) for the project's language. Ships no default layers and invents no answers.
+description: Use when setting up a project with the plumb-line discipline — interviews the user to find their source-of-truth layer and layering, generates a domain-neutral ruleset, and installs parameterized enforcement (boundary check, test gate, pre-commit gate, branch guard) for the project's language. Ships no default layers and invents no answers.
 ---
 
 # Bootstrap a project with plumb-line

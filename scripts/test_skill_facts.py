@@ -699,12 +699,12 @@ def test_the_renames_are_read_from_adr_0023():
 
 
 @pytest.mark.parametrize("skill", sorted(SKILLS))
-def test_skills_use_no_revision_1_principle_name(skill):
-    # The body only. The `description:` front matter drives triggering, and
-    # the skills sweep changed only the person word there (#612).
-    body = SKILLS[skill].split("\n---", 1)[1]
-    text = " ".join(body.split()).lower()
-    for old in _RENAMED:
+def test_skills_use_no_revision_1_principle_or_class_name(skill):
+    # The whole file, `description:` front matter included: that is the text a
+    # host shows, and old names survived there while only the body was read.
+    # A substring match, so a plural ("boundary leaks") is caught too.
+    text = " ".join(SKILLS[skill].split()).lower()
+    for old in [*_RENAMED, *_RENAMED_CLASSES]:
         assert old.lower() not in text, (skill, old)
 
 

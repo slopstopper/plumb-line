@@ -1,6 +1,6 @@
 ---
 name: plumb-line-audit
-description: Use when auditing a diff or repository against the plumb-line principles — finds laundered uncertainty, boundary leaks, hardcoded priors, overstated maturity, outputs lacking recorded lineage, and baseline drift with no explanation. Read-only: it reports, never auto-fixes.
+description: Use when auditing a diff or repository against the plumb-line principles — finds laundered uncertainty, layer violations, hardcoded assumptions, overstated maturity, outputs lacking recorded lineage, and baseline drift with no explanation. Read-only: it reports, never auto-fixes.
 ---
 
 # Audit against the plumb-line principles
