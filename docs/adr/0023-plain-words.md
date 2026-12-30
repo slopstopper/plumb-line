@@ -214,4 +214,5 @@ Approving this ADR's text approves them.
   A general request, such as "make it work", is not enough. If someone else
   clearly owns the output, the stand-in is left out and the agent says who
   needs to decide. The audit accepts an opt-in recorded this way. Remediate
-  adds one only on the user's yes.
+  adds one only on the user's yes; with nobody to ask, it labels the stand-in,
+  adds no opt-in, and records the missing opt-in as `blocked`.

@@ -142,7 +142,8 @@ deadline, or a re-audit — by making the code *less* honest. Concretely, never:
   yes to it. Then the row is `applied-judgment`, and the opt-in says on whose
   instruction. With nobody to ask, label the stand-in at the floor (the
   conservative default, above), add no opt-in, and record the missing opt-in
-  as `blocked`, for the user to decide;
+  as `blocked`, for the user to decide. That is two rows for the one finding:
+  the label as `applied-conservative`, the opt-in as `blocked`;
 - update a golden baseline without a recorded explanation of which input moved
   (P9 — Golden baselines: the explanation IS the fix; a
   silent update is the violation).
@@ -208,7 +209,8 @@ which is markdown inline-code formatting, not part of the value.
 
 - **Action** is one of: `applied-mechanical`, `applied-judgment` (user said
   yes), `applied-conservative` (default taken, needs review), `proposed`
-  (suggested, not applied), `blocked` (honest fix impossible — reason given),
+  (suggested, not applied), `blocked` (honest fix impossible, or
+  waiting on a decision only the user can make — reason given),
   `skipped` (user said no).
 - Below the table: the **Proposed (not applied)** list, and one line per
   `blocked`/`applied-conservative` row saying what the user must decide,
@@ -274,6 +276,7 @@ the record's *shape*, and a shape violation is fixed by fixing the shape.
 | No audit report exists | Offer `plumb-line-audit` first, or accept pasted findings |
 | Fix needs an epistemic value nobody supplied | Conservative floor, `applied-conservative`, flag for review |
 | Only a dishonest edit would satisfy the finding/gate | `blocked` + honest paths out; leave code truthful |
+| A stand-in reaches an output, no opt-in, nobody to ask | Two rows: label at the floor, `applied-conservative`; missing opt-in, `blocked`, for the user to record or refuse |
 | A failing test's requirement cannot be met yet | Offer an honest deferral (method skill's four conditions); user's yes → `applied-judgment`, else `blocked` |
 | Noticed an improvement no finding asked for | Record under Proposed (not applied) |
 | Your edit made a nearby comment/doc false | Correct it within the finding's diff; note in record |

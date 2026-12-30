@@ -226,13 +226,18 @@ at least half its probes; a near-miss only when no probe triggers any skill). Me
 
 The 2026-12-30 records (#612) measure the plain-words descriptions against
 `main` in one environment, on Opus 5.5. Queries passed, before and after:
-adopt 12 and 12 of 12, audit 20 and 20 of 20, pressure 15 and 16 of 20,
-pressure-fresh 9 and 9 of 10, and breadth routing 23 and 23 of 26. Two adopt
+adopt 12 and 12 of 12, audit 20 and 20 of 20 (one run per query), pressure 15
+and 16 of 20, pressure-fresh 9 and 9 of 10, and breadth routing 23 and 23 of 26
+(two runs per query). The breadth total hides a swap: one method query was
+gained and one adopt query lost. Two adopt breadth
 queries won fewer probes after, and a recheck at 10 runs each pointed the same
 way (13 of 20 before, 7 of 20 after). A second recheck at 20 runs did not (10
 of 40 before, 16 of 40 after), and putting "a builder" back did not raise it
-(13 of 40), so the dip reads as noise, not as the effect of "a user". Every
-record is kept, the recheck that pointed the other way included. No query set
+(13 of 40; "someone", also tried, 17 of 40). The two rechecks together come to
+23 of 60 both before and after, so no effect of "a user" is shown; a small one
+cannot be ruled out. One of the two, the arrivals-board query, rarely reaches
+adopt under any wording, `main` included. A coverage-gate query in the pressure
+set also dipped, and scored 1 of 10 both times when rechecked. No query set
 targets `plumb-line-bootstrap` or `plumb-line-remediate`; each has one breadth
 query, routed as expected both times.
 
