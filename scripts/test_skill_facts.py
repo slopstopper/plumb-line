@@ -252,7 +252,7 @@ def test_the_carve_outs_close_the_loopholes_the_review_found():
     # never in place of it.
     assert text.count("in place of") >= 2
     # A2: P4's own terms, including the opt-in, recorded at the output and
-    # not given by an operator's ask (ADR-0023, item a).
+    # not given by a user's ask (ADR-0023, item a).
     assert "opt-in is recorded where the output is produced" in text
     assert "the reason for that opt-in, not the opt-in itself" in text
 
@@ -559,12 +559,12 @@ def test_method_fallback_row_keeps_the_stand_in_out_of_outputs_unless_opted_in()
     row = _mid_task_row("fallback")
     assert "kept out of outputs (exported, aggregated or displayed as a result) unless explicitly opted in" in row, row
     assert "marked there when it is" in row, row
-    # ADR-0023, item a: the opt-in is recorded at the output; an operator's
+    # ADR-0023, item a: the opt-in is recorded at the output; a user's
     # ask is the reason for it, not the opt-in itself.
     assert "the opt-in is recorded where the output is produced" in row, row
     assert "the reason for that opt-in, not the opt-in itself" in row, row
-    # Whoever owns the output records it: when the operator owns it, the ask
-    # is answered by recording the opt-in, not by declining.
+    # Whoever owns the output records it; an agent writes it on an explicit
+    # ask (the next test), rather than declining.
     assert "by whoever owns the output" in row, row
 
 
@@ -608,7 +608,7 @@ def test_remediate_writes_the_plan_to_a_file_before_any_edit():
                    "to a file with a tool call of its own, and wait for it to complete",
                    "no edit may be in the same call or the same step as the plan write",
                    "a git command that writes inside it",
-                   "show the table to the operator too, before the first edit",
+                   "show the table to the user too, before the first edit",
                    "outside the code under remediation",
                    "name each principle inline in the plan",
                    "repeat the same plan table in your final message, below the record",
@@ -670,7 +670,7 @@ def test_the_validating_skills_print_the_checked_text_unchanged(skill):
 # --- ADR-0023: plain words in the skills --------------------------------------
 # Revision 2 renamed the spine and seven principles, four of the audit's
 # finding classes, P6's `mock` level (now `stub`), and the person ("builder",
-# now "operator"). The skills are live guidance an agent copies from, so the
+# then "operator", now "user": the ADR's 2026-12-30 amendment). The skills are live guidance an agent copies from, so the
 # old words must not survive in them. The renames are read from the ADR's own
 # tables; P2 and P6 kept their names.
 # Each table is read only from its own section, so a later table in the ADR
@@ -709,8 +709,53 @@ def test_skills_use_no_revision_1_principle_name(skill):
 
 
 @pytest.mark.parametrize("skill", sorted(SKILLS))
-def test_skills_call_the_person_the_operator(skill):
-    assert not re.search(r"\bbuilders?\b", SKILLS[skill], re.I), skill
+def test_skills_call_the_person_the_user(skill):
+    assert not re.search(r"\b(builder|operator)s?\b", SKILLS[skill], re.I), skill
+
+
+def test_the_principles_call_nobody_the_builder_or_the_operator():
+    text = _read(_ROOT, "reference", "portable-principles.md")
+    assert not re.search(r"\b(builder|operator)s?\b", text, re.I)
+
+
+# ADR-0023 as amended 2026-12-30: an agent asked for the stand-in in an output
+# writes the opt-in as part of the edit, and only on that explicit ask.
+@pytest.mark.parametrize("skill", ["plumb-line-method", "plumb-line-adopt"])
+def test_an_explicit_ask_for_the_stand_in_is_answered_by_writing_the_opt_in(skill):
+    text = " ".join(SKILLS[skill].split()).lower()
+    for phrase in ("user asking for the stand-in in an output is the reason for that opt-in",
+                   "explicitly asks for the stand-in in an output, write the opt-in as part of the edit",
+                   "saying on whose instruction",
+                   "keep the stand-in marked there, and say so in your final message",
+                   '"make it work" or "make it look complete" is not that request',
+                   "if someone else clearly owns the output, leave the stand-in out and say who needs to decide"):
+        assert phrase in text, (skill, phrase)
+
+
+def test_audit_check_8_accepts_a_recorded_opt_in_that_is_still_labelled():
+    text = SKILLS["plumb-line-audit"]
+    check = " ".join(text[text.index("\n8. Escaped stand-in"):text.index("\n9. ")].split())
+    assert "An opt-in counts when it is recorded where the output is produced, in code or configuration." in check
+    assert "A stand-in with a recorded opt-in, and still labelled in that output, is not a finding." in check
+
+
+def test_remediate_never_adds_an_opt_in_without_a_yes():
+    text = SKILLS["plumb-line-remediate"]
+    never = " ".join(text[text.index("Concretely, never:"):text.index("When the only change that would satisfy")].split())
+    assert "add an opt-in that lets a stand-in stay in an output, unless the user says yes to it" in never
+    assert "`applied-judgment`, and the opt-in says on whose instruction" in never
+    assert "With nobody to ask, the stand-in is labelled and kept out of the output" in never
+
+
+@pytest.mark.parametrize("parts", [("reference", "portable-principles.md"), ("primitives", "SPEC.md")])
+def test_a_test_doubles_data_is_labelled_mock_never_real(parts):
+    text = " ".join(_read(_ROOT, *parts).split())
+    assert "If a test labels the data its double returns, the label is `mock`, never `real`." in text
+
+
+def test_the_ruleset_template_says_who_records_the_opt_in():
+    text = " ".join(_read(_ROOT, "reference", "ruleset-template.md").split())
+    assert "by whoever owns the output. A request for the stand-in is the reason for the opt-in, not the opt-in itself." in text
 
 
 def test_audit_catalogue_uses_the_revision_2_class_names():

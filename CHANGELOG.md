@@ -10,6 +10,29 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 ## [Unreleased]
 
 ### Changed
+- **Plain words: revision 2 of the principles**
+  ([#612](https://github.com/slopstopper/plumb-line/issues/612),
+  [#593](https://github.com/slopstopper/plumb-line/issues/593),
+  [#643](https://github.com/slopstopper/plumb-line/issues/643);
+  [ADR-0023](docs/adr/0023-plain-words.md)). The spine and seven principles
+  have new names, for example P4 — Labelled stand-ins and P5 — Named
+  assumptions; the P-numbers are unchanged. Four of the audit's finding
+  classes are renamed: Layer violation, Hardcoded assumption, Escaped
+  stand-in and Missing contract. P6's level `mock` is now `stub`, so "mock"
+  means invented data only. The skills call the person talking to the agent
+  the user. The `mock` source value, `derivedFromMock`,
+  `PROVENANCE_VERSION`, the report formats and the checker's version do not
+  change. **May break:** a report written under revision 1 fails the checker
+  when it is re-run, as behind the ruleset. Stored reports are records, so
+  leave them as they are; the ADR maps the old names to the new ones.
+- **A stand-in in an output needs a recorded opt-in** (P4, ADR-0023). The
+  opt-in sits where the output is produced, in code or configuration; asking
+  for the stand-in is the reason for it, not the opt-in itself. On an explicit
+  ask, `plumb-line-method` and `plumb-line-adopt` have the agent write it,
+  saying on whose instruction. `plumb-line-audit` accepts one while the
+  stand-in is still labelled there, and `plumb-line-remediate` adds one only
+  on the user's yes. The two clean example services now record theirs in
+  `config/` and refuse the simulated result without it.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
   move together). Checked on the CI fixtures with 2.17: the broken

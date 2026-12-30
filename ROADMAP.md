@@ -286,18 +286,20 @@ Version themes for the near-term releases, and the GitHub issues under each.
 - **v0.13.0 — Plain words** · *created 2026-10-03 (owner decision).* The
   vocabulary and the principles' names, made clear to users and consistent with
   standard practice, before more text is written in today's words and before
-  1.0 freezes the envelope: "mock" means a test double, non-real data and an
-  unfinished implementation (GH #612, pulled forward from v1.0.0), and the principles' revision 2
-  (GH #593). Weighed in a brainstorm and decided by the owner as text before any
-  sweep; a change to the source rung's wire value would carry a
-  `PROVENANCE_VERSION` decision and a migration window. ADR-0023 records the
-  decision; the rung keeps its wire value.
+  1.0 freezes the envelope: "mock" had meant a test double, non-real data and
+  an unfinished implementation, and now means invented data only (GH #612,
+  pulled forward from v1.0.0); the principles' revision 2 (GH #593); and "user"
+  for the person talking to the agent (GH #643). Weighed in a brainstorm and
+  decided by the owner as text before any sweep. ADR-0023 records the
+  decision; the rung keeps its wire value. Added on 2026-12-30 (owner
+  decision), after the first non-Claude validation run: neutral names for the
+  staged fixtures (GH #742, #741) and check 10's open text (GH #744, #539).
 
 - **v0.14.0 — See the cheat** (detection) · *created 2026-10-03 (owner
   decision), from spike round 3 (GH #462).* The audit and the Action see the
   test-side cheats the spike found: an added test that asserts stubbed data is
   real (GH #620; 0 of 6 caught), a deterministic check for test-side
-  substitution (GH #520), check 10's open text (GH #538, #539), the
+  substitution (GH #520), check 10's open question (GH #538), the
   skip-the-requirement-test pattern (GH #621), the gate's open questions
   (GH #616, #626) and ADR-0022 rule (b)'s checks (GH #630), with the delivered
   report checked whole (GH #585, #590).
@@ -757,7 +759,7 @@ reusable for third-party primitives that follow the same envelope contract.
 
 The skills teach (method), set up (bootstrap), and find (audit) — but nothing
 applies a fix. `plumb-line-audit` is deliberately read-only, so after it reports
-"P3 laundered uncertainty at `foo.ts:42`" the operator is on their own. Keeping the
+"P3 laundered uncertainty at `foo.ts:42`" the user is on their own. Keeping the
 auditor read-only is worth preserving — review you can trust does not mutate — so
 remediation belongs in a separate skill, not folded into audit.
 
@@ -813,7 +815,7 @@ unmodified from a non-Claude host against the worked fixtures in `examples/`.
 **Priority: medium** · Track: `track:portable` · GitHub: #60
 
 Beyond `AGENTS.md`, generate the host-specific rule file for whichever agent the
-operator uses — `.cursor/rules`, `.github/copilot-instructions.md`, `CLAUDE.md`,
+user uses — `.cursor/rules`, `.github/copilot-instructions.md`, `CLAUDE.md`,
 `AGENTS.md`. Bootstrap already writes `AGENTS.md`; generalize that step into
 "emit the rule file for the detected host." Pairs with the agent-adapter contract
 (#12).

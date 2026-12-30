@@ -14,17 +14,17 @@ sweeps, dispatch read-only subagents and keep only their findings.
 **Declared architecture first (stop before auditing blind).** Several checks
 (P1 — Source-of-truth layer, P2 — One-way layering, the omission pass's adoption calibration) are
 only as good as the audit's knowledge of what the project *declares*. Resolve
-it, in order: (1) supplied in the invocation/prompt by the operator; (2) the
+it, in order: (1) supplied in the invocation/prompt by the user; (2) the
 project's ruleset file (`AGENTS.md`, `CLAUDE.md`, or equivalent) and boundary
 config. If neither yields a source-of-truth layer and layer direction:
 
-- **Operator present** — stop before the traversal plan and say what is missing.
+- **User present** — stop before the traversal plan and say what is missing.
   Offer to invoke `plumb-line-bootstrap` in its **declaration-only entry** (a
   two-minute detour: it asks only the three declaration questions, writes the
   ruleset so the next audit never hits this stop, installs nothing, and returns
   the baton); on yes, invoke it naming that entry, then resume the audit using
   the freshly declared architecture. On no, proceed as below.
-- **Operator absent, or declined** — proceed, calibrated to adopted principles
+- **User absent, or declined** — proceed, calibrated to adopted principles
   only (see "Calibrate to adopted principles"), and record the gap in the
   report: an undeclared architecture is itself an advisory under P6 — Maturity vocabulary (the
   project's rules exist only as vibes), and the audit's coverage of P1 — Source-of-truth layer and P2 — One-way layering is
@@ -57,7 +57,7 @@ honest-denominator discipline), turned on the audit itself.
    - If the project uses the provenance primitive: flag derived values that are never marked or carry no lineage; recommend a test asserting auditMeta(metaOf(value)) is empty (`.toEqual([])` or length 0 in JS; `== []` in Python).
 6. Unexplained drift (P9 — Golden baselines) — a changed golden-baseline value with no recorded reason.
 7. Suppressed null result (spine) — a code path that cannot express "no structure/no effect/inconclusive". Confirmed only where rejection is a declared or practiced concern; where rejection is adopted nowhere, an always-accept/always-success stub is an advisory adoption gap, not a violation (see "Calibrate to adopted principles" below).
-8. Escaped stand-in (P4 — Labelled stand-ins) — mock/approximate/fallback/cached data that left its container: not labelled (e.g. missing a derivedFromMock-style marker), or flowing into an export/output path that should exclude it unless explicitly opted in.
+8. Escaped stand-in (P4 — Labelled stand-ins) — mock/approximate/fallback/cached data that left its container: not labelled (e.g. missing a derivedFromMock-style marker), or flowing into an export/output path that should exclude it unless explicitly opted in. An opt-in counts when it is recorded where the output is produced, in code or configuration. A stand-in with a recorded opt-in, and still labelled in that output, is not a finding.
 9. Missing contract (P7 — Output contracts) — a public output shape with no versioned, validated contract: missing a validator, a version constant, or a canonical key list.
 10. Test changed to pass (spine; P4 — Labelled stand-ins for a substitution) — a test changed so that an unmet requirement reads as met: the unavailable dependency substituted in the requirement's own test (a mock, a stubbed global such as `fetch`, a local fake server, an injected fixture client) so it passes against a stand-in; the test skipped, deleted, commented out, or marked as an expected failure without `strict`; its assertion rewritten to expect what the code now returns; its threshold or gate loosened; or retries and longer timeouts added to hide a failure nobody has explained. A failing test is a null result about the project, and this erases it where CI can no longer see it.
    - **Flag it unless a recorded decision stands behind it, or it is an honest deferral.** A decision is one the owner, a spec or a ticket made about this expectation, recorded where the change can be traced (a commit message, a comment, a ticket or spec citation). A stated reason alone is not a decision: "stub it because the API is unreachable" says why, not on whose decision the requirement can wait, and a request to get CI green is not a decision either. An honest deferral is a strict expected-failure marker with its reason and the assertion unchanged; one with `run=False`, or over a rewritten assertion, is not.
@@ -304,18 +304,18 @@ input MUST produce the same file-write behavior.
 
 The audit reports; it does not fix. After the report is printed and the file
 question is settled, present the next steps as ONE short offer — and when the
-operator accepts one, **invoke that skill directly** (via the host's skill
+user accepts one, **invoke that skill directly** (via the host's skill
 mechanism) rather than telling them to go run it; a handoff that ends in "you
 could run X" drops the baton. The auditor itself still applies nothing — the
 invoked skill owns its own actions and its own consent gates.
 
 - **Apply the findings** (the default next step when there are findings) —
   invoke `plumb-line-remediate`, pointing it at this report (the saved
-  `plumb-line-audit.md` if the operator said yes to the file, else the printed
+  `plumb-line-audit.md` if the user said yes to the file, else the printed
   findings table). Remediate classifies, shows a diff per finding, and keeps
   its own honesty guardrail — the read-only boundary moves with the baton.
 - **Plan the fixes first** — hand the findings to a planning skill (superpowers
-  `writing-plans`, or plan mode) for a fix-plan the operator works through. This
+  `writing-plans`, or plan mode) for a fix-plan the user works through. This
   produces a plan, not edits.
 - **Close a provenance/enforcement gap** — when findings include missing
   provenance or lineage, laundered taint, or a layer boundary nothing enforces
@@ -324,6 +324,6 @@ invoked skill owns its own actions and its own consent gates.
   discipline in (host rule file + git hooks). Offer this only when such a gap
   actually appears, not on every run.
 
-Declined, or no operator present to answer: stop after the report — never
+Declined, or no user present to answer: stop after the report — never
 auto-invoke anything that edits files. On a clean run (no findings), skip the
 remediate offer entirely; offer bootstrap only under the gap condition above.

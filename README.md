@@ -132,7 +132,7 @@ A findings report, each finding tied to a file, a principle and a suggested fix,
 
 ## What is deterministic, and what is not
 
-The library, the lint rules, the hooks and the Action are deterministic: the same inputs always give the same result. A [conformance suite](primitives/conformance/) holds the JavaScript and Python versions to identical behaviour, and the [validation results](docs/validation-results.md) show every planted violation caught with no false positives.
+The library, the lint rules, the hooks and the Action are deterministic: the same inputs always give the same result. A [conformance suite](primitives/conformance/) holds the JavaScript and Python versions to identical behaviour, and the [validation results](docs/validation-results.md) list every recorded run, including the misses.
 
 The audit and remediate skills use an LLM, so plumb-line measures them instead of trusting them. Before any release that changes them, independent auditors run them blind against test repositories with violations planted and the answers removed; a missed violation blocks the release unless a maintainer waives it in writing ([the harness](docs/release-harness.md)). For v0.12.0, every blind auditor found every planted violation (9 of 9), including in a new test repository whose tests were changed so an unmet requirement reads as met. The remediate skill failed its validation twice, both times by editing before showing its plan, and passed 2 of 2 once the plan became a file written before the first edit. 17 of 18 reports passed the format checker; the one that failed had said it was not checked ([the record](docs/records/validation/v0.12.0.md)).
 

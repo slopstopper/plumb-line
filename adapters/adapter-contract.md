@@ -47,7 +47,7 @@ these files into the target repo.
 
 ## 5b. Output-tag enforcement (declared surface)
 
-- Purpose: invert the default inside a surface the operator declares — a
+- Purpose: invert the default inside a surface the user declares — a
   trust-bearing function that returns a provably raw computation is an error,
   rather than something review must spot (ADR-0011). Opt-in once at the
   boundary, opt-out per function; with no surface declared it is a no-op.

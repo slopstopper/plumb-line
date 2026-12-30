@@ -22,7 +22,7 @@
 ## Labelled stand-ins
 
 - Stand-ins for real data ({{MOCK_SOURCES}}) are labelled and excluded from outputs unless explicitly opted in.
-- The opt-in is recorded where the output is produced, in code or configuration a reviewer can see.
+- The opt-in is recorded where the output is produced, in code or configuration a reviewer can see, by whoever owns the output. A request for the stand-in is the reason for the opt-in, not the opt-in itself.
 
 ## Named assumptions
 

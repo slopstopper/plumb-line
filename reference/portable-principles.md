@@ -4,7 +4,8 @@
 
 Revision 2 renamed the spine and seven of the nine principles; the P-numbers
 did not change. It also changed three rules: P6's level `mock` became `stub`,
-P4's opt-in is recorded at the output, and the one-line test was reworded. To map a revision-1 name in an older report, see the table in
+P4's opt-in is recorded at the output, and the one-line test was reworded. To
+map a revision-1 name in an older report, see the table in
 [ADR-0023](../docs/adr/0023-plain-words.md).
 
 The single source of the discipline. The five skills (`plumb-line-method`,
@@ -104,18 +105,18 @@ confidence."
 real data. A stand-in is contained, labelled, and excluded from outputs unless
 explicitly opted in. The opt-in is recorded where the output is produced, in
 code or configuration a reviewer can see, as the egress guard's `noMock: false`
-is. Whoever owns the output records it. An operator asking for the stand-in is
+is. Whoever owns the output records it. Asking for the stand-in in an output is
 the reason for the opt-in, not the opt-in itself.
 
 **Why:** A stand-in that escapes its container and enters a real output path
 launders approximation into apparent truth. Once a stand-in value reaches an
 aggregate, an export, or a displayed result, the system has made a claim it
 cannot support. Containment and labelling make the stand-in visible to logic,
-diagnostics, and the operator — rather than hiding it behind a clean-looking
+diagnostics, and the people building it — rather than hiding it behind a clean-looking
 number.
 
-**Find your version:** "Where do you use non-real data? How is it marked and
-kept out of exports?"
+**Find your version:** "Where do you use stand-ins for real data? How are they
+marked and kept out of exports?"
 
 ---
 
@@ -143,8 +144,8 @@ your system currently is vs. what it will become.
 
 **Why:** Undifferentiated code makes it impossible to know at a glance whether a
 module is production-ready or a placeholder. When the vocabulary is shared and
-consistent, any reader — including the operator six months later — can immediately
-see the maturity of each part without reading the implementation. The system
+consistent, any reader — including the people building it, six months later —
+can immediately see the maturity of each part without reading the implementation. The system
 applies this vocabulary to itself.
 
 **Terms (use as-is):**
@@ -202,7 +203,7 @@ explanation of which input moved. Honesty enforced over time.
 **Why:** Without a pinned baseline, derived outputs can drift silently. A
 change to a weight, a constant, or an upstream value shifts every downstream
 result — and without a before-after comparison no one notices. A golden baseline
-makes drift visible and forces the operator to account for it: either the new
+makes drift visible and forces the people building it to account for it: either the new
 output is correct and the baseline needs updating with an explanation, or the
 drift is a bug. Either way, the system cannot pretend nothing changed.
 
@@ -240,7 +241,8 @@ implementation is at maturity `stub` (Principle 6).
 
 **Test double** — a substitute for a collaborator in a test, as Meszaros names
 them: a stub, mock, fake, spy or dummy. This is ordinary testing practice. It
-is not a stand-in in Principle 4's sense, and not the `mock` source rung.
+is not a stand-in in Principle 4's sense, and not the `mock` source rung. If a
+test labels the data its double returns, the label is `mock`, never `real`.
 
 **Prior** — a named assumption: an assumption or tunable constant that encodes
 a judgment call about the system's behavior. Priors must be injectable config

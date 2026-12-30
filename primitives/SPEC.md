@@ -73,7 +73,8 @@ unavailable  <  mock  <  inferred  <  fallback  <  semiReal  <  derived  <  real
 
 A `mock` value is invented data, which is not real. That is the only meaning
 of `mock` here. It is not a test double, and it is not a maturity level: an
-unfinished implementation is at maturity `stub` (Principle 6).
+unfinished implementation is at maturity `stub` (Principle 6). If a test
+labels the data its double returns, the label is `mock`, never `real`.
 
 An `inferred` value (LLM/agent-produced, no external evidence behind it) ranks
 just above `mock` and below `fallback` — treated as suspect until evidenced, so

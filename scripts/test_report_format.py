@@ -585,7 +585,7 @@ def test_valid_routing_report_passes():
 def test_routing_declined_handoff_is_valid():
     assert _check(VALID_ROUTING.replace(
         "handoff: run plumb-line-audit now",
-        "handoff: none (no operator present)")) == []
+        "handoff: none (no user present)")) == []
 
 
 def test_routing_missing_fit_line_is_flagged():

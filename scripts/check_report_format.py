@@ -572,7 +572,7 @@ def check_report(text, principles, ruleset_revision=None):
     # (skills/plumb-line-bootstrap/SKILL.md, "Step 5 — Report"). It is
     # identified by the `adapter:` key the bootstrap header adds. Without this
     # branch the checker emitted three FAILs on a perfectly conformant bootstrap
-    # report — and the harness tells the operator to run it on every report, so
+    # report — and the harness has it run on every report, so
     # that would have blocked a release on a false failure.
     if "adapter" in values:
         _check_principles(text, principles, glossary_required=False, issues=issues)
@@ -706,7 +706,7 @@ def check_routing(text, principles, ruleset_revision=None):
                       "followed by '— cited: <what was seen>'")
     if not re.search(r"^handoff:\s*\S", body, re.M | re.I):
         issues.append("missing 'handoff:' line — the one offered next step, or "
-                      "'none (<reason>)' when declined or no operator is present")
+                      "'none (<reason>)' when declined or no user is present")
     return issues
 
 
