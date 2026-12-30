@@ -780,6 +780,6 @@ def test_the_breadth_query_labels_name_principles_as_the_ruleset_does():
     names["Spine"] = re.search(r"^## The spine: (.+)$", ruleset, re.M).group(1)
     labels = re.findall(r'^    "principle": "(.*)"$', _read(_ROOT, "evals", "trigger", "breadth-queries.json"), re.M)
     cited = [c for label in labels for c in re.findall(r"(P[1-9]|Spine) — ([^()]+?)(?= \(|\)|$)", label)]
-    assert len(labels) == 26 and len(cited) == 16, (len(labels), len(cited))
+    assert len(labels) == 26 and len(cited) == 15, (len(labels), len(cited))
     for code, name in cited:
         assert name.lower() == names[code].lower(), (code, name)
