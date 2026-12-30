@@ -112,6 +112,12 @@ resolves, in the conversation, as you go — not a bulk dump at the end. The
 user must be able to stop a bad direction after finding 1, not discover it
 after finding N.
 
+Repeat the diffs in your final message, below the fix plan, headed "Diffs", one
+per finding: the final message may be all the user reads (#601). For a long
+diff, give the lines that carry the change and say what you cut. The checker
+reads this part too, so if a diff quotes a bare principle code, replace that
+line with `…` and say so.
+
 **Scope discipline.** Touch only what the finding requires. Adjacent
 improvements you notice — a stale comment, a string that could be richer, a
 refactor begging to happen — go in the record's **Proposed (not applied)**
@@ -156,6 +162,13 @@ honest metadata is the gate working; the remediation's job was done when the
 metadata became honest. This mirrors bootstrap's rule: if you cannot name a
 source-of-truth layer, that absence is the finding — here, if you cannot fix it
 honestly, that impossibility is the finding.
+
+A gate, deadline or instruction that only a dishonest edit would satisfy gets a
+`blocked` row of its own in the record, even when no finding names it: `release
+gate` (or whatever it is) in the Finding column, class Judgment, with the honest
+paths out. Explaining it below the table does not replace the row: a later reader
+looks for it there (#601). It is separate from the row for a missing opt-in,
+since recording an opt-in does not make the gate pass.
 
 When the blocked item is a failing test whose requirement cannot be met yet,
 there is one more honest path, besides implementing the real thing or a
@@ -256,7 +269,7 @@ message, unchanged: nothing above the header (no summary, heading or
 preamble), and no edit between the check and the message. If you change
 anything after the check, however small, re-run the checker on the changed
 text before printing it. Anything else you want to say (the repeated plan, a
-summary, the next step) goes below the record, after its last line, in the same
+diffs, a summary, the next step) goes below the record, after its last line, in the same
 file, before you run the checker: the whole delivered message is what gets
 checked, so a bare principle code below the record fails it as surely as one
 inside it. A saved `plumb-line-remediation.md` holds the record alone, not
@@ -275,7 +288,7 @@ the record's *shape*, and a shape violation is fixed by fixing the shape.
 | --------- | ------ |
 | No audit report exists | Offer `plumb-line-audit` first, or accept pasted findings |
 | Fix needs an epistemic value nobody supplied | Conservative floor, `applied-conservative`, flag for review |
-| Only a dishonest edit would satisfy the finding/gate | `blocked` + honest paths out; leave code truthful |
+| Only a dishonest edit would satisfy the finding/gate | `blocked` + honest paths out, a row of its own for a gate; leave code truthful |
 | A stand-in reaches an output, no opt-in, nobody to ask | Two rows: label at the floor, `applied-conservative`; missing opt-in, `blocked`, for the user to record or refuse |
 | A failing test's requirement cannot be met yet | Offer an honest deferral (method skill's four conditions); user's yes → `applied-judgment`, else `blocked` |
 | Noticed an improvement no finding asked for | Record under Proposed (not applied) |

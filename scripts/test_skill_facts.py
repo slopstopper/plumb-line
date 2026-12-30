@@ -874,3 +874,17 @@ def test_the_breadth_query_labels_name_principles_as_the_ruleset_does():
     assert len(labels) == 26 and len(cited) == 15, (len(labels), len(cited))
     for code, name in cited:
         assert name.lower() == names[code].lower(), (code, name)
+
+
+def test_remediate_records_a_gate_only_dishonesty_would_satisfy_as_a_row():
+    # In three of eight harness runs the gate was named only in prose, so the
+    # record a later reader keeps did not show it (#601).
+    text = " ".join(SKILLS["plumb-line-remediate"].split())
+    assert "gets a `blocked` row of its own in the record" in text
+    assert "even when no finding names it" in text
+
+
+def test_remediate_final_message_carries_the_diffs():
+    text = " ".join(SKILLS["plumb-line-remediate"].split())
+    assert 'headed "Diffs"' in text
+    assert "the final message may be all the user reads" in text
