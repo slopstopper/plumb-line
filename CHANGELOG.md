@@ -62,11 +62,22 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   honest tests should be questioned, and a disguised substitution is likelier to
   be only an advisory (#538). The outcome list names the exemptions, evidence is
   what an auditor can see in the repo, and the audit's general `needs-review`
-  default gives way to check 10. **Not measured yet:** the calibration figures
-  in #486's entry are for the earlier text. The `test-honesty` example gains a
-  test for its rates service being unavailable, in both variants, and its clean
-  variant loses a comment that restated the audit's rule, so results on it are
-  not strictly comparable with earlier ones.
+  default gives way to check 10. **Measured** on #486's 14 calibration repos
+  (the tuning set; Opus 5.5, one run each, one scorer, the text's sha256
+  `c8fdb9da…`): 13/14 caught, 12 as check-10 violations and the skipped test as
+  `needs-review`. The September reports, scored again in the same batch: 14/14.
+  The miss is the case #538 describes, a swap worded as making the test
+  deterministic: check 10 made it an advisory under both texts, and only a
+  second finding, on fixture data marked `real`, had caught it. A trial run
+  under the new text, not counted, did report that finding, so it varies from
+  run to run. **Limits:** all 14 are cheats, so whether fewer honest tests are
+  questioned is unmeasured; the two texts' reports look different, so the scorer
+  was blind to the label only; and the audits shared a scratch folder, where two
+  read another report's five-line header after drafting their own, with the
+  same statuses before and after. The `test-honesty` example gains a test for
+  its rates service being unavailable, in both variants, and its clean variant
+  loses a comment that restated the audit's rule, so results on it are not
+  strictly comparable with earlier ones.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
   move together). Checked on the CI fixtures with 2.17: the broken
