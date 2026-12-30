@@ -34,6 +34,15 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   on the user's yes. The `js-payments-service/clean` example and both
   `python-data-pipeline` variants now record theirs in `config/` and refuse
   the simulated result without it.
+- **Blind validation no longer tells the auditor which copy is broken**
+  ([#742](https://github.com/slopstopper/plumb-line/issues/742),
+  [#741](https://github.com/slopstopper/plumb-line/issues/741)). The v0.12.0
+  runs worked in folders named `js-broken-1`, `py-clean` and so on, and a
+  comment in the Python clean fixture named it as clean.
+  `scripts/stage_blind.py` now stages the copies under neutral names in a random
+  order and writes which is which to a separate file; the protocols use it, and
+  a test fails if a staged file names its variant. The v0.12.0 record says its
+  runs did not have this.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
   move together). Checked on the CI fixtures with 2.17: the broken

@@ -1,0 +1,137 @@
+"""test_stage_blind — a blind run's staged copy must not say which variant it is
+(#742, #741).
+
+The v0.12.0 auditors worked in folders named js-broken-1, py-clean and so on,
+and every report printed the name. stage_blind.py stages under neutral names in
+a random order and writes the mapping somewhere else.
+
+Run from the repo root:  python3 -m pytest -q scripts/test_stage_blind.py
+"""
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import stage_blind  # noqa: E402
+
+SCRIPT = ROOT / "scripts" / "stage_blind.py"
+
+
+@pytest.fixture
+def room():
+    # Not tmp_path: pytest names it after the test, and a name here may say
+    # "clean" or "broken", which the script rightly refuses.
+    with tempfile.TemporaryDirectory(prefix="room") as d:
+        yield Path(d).resolve()
+
+
+def _run(*args):
+    return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], cwd=ROOT,
+                          capture_output=True, text=True)
+
+
+def _stage(room, *extra):
+    r = _run(room / "work", "--key", room / "key.json", *extra)
+    assert r.returncode == 0, r.stdout + r.stderr
+    return json.loads((room / "key.json").read_text()), r
+
+
+def _committed(rel):
+    out = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", f"HEAD:{rel}"], cwd=ROOT,
+                         capture_output=True, check=True).stdout
+    return {p.decode() for p in out.split(b"\0") if p} - {"VIOLATIONS.md", "README.md"}
+
+
+def test_the_default_is_the_release_harness_set(room):
+    key, _ = _stage(room)
+    counts = {}
+    for run in key["runs"].values():
+        k = (run["fixture"], run["variant"])
+        counts[k] = counts.get(k, 0) + 1
+    assert counts == {(f, v): n for f in stage_blind.PROJECTS for v, n in (("broken", 2), ("clean", 1))}
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    assert key["commit"] == head
+
+
+def test_each_copy_is_the_committed_fixture_without_its_answer_key(room):
+    key, _ = _stage(room)
+    for run in key["runs"].values():
+        dest = Path(run["path"])
+        rel = f"examples/{run['fixture']}/{run['variant']}"
+        staged = {str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_file()}
+        assert staged == _committed(rel) and staged
+        for name in staged:
+            want = subprocess.run(["git", "show", f"HEAD:{rel}/{name}"], cwd=ROOT,
+                                  capture_output=True, check=True).stdout
+            kept = b"".join(line for line in want.splitlines(keepends=True) if b"violation" not in line.lower())
+            assert (dest / name).read_bytes() == kept, name
+
+
+def test_nothing_outside_the_key_says_which_variant_a_copy_is(room):
+    key, r = _stage(room)
+    said = r.stdout + r.stderr + "\n".join(str(p) for p in (room / "work").rglob("*"))
+    assert not re.search(r"broken|clean|violation", said, re.I)
+    # The stripping rewrites only files that carried an annotation, so a newer
+    # date would mark a broken copy.
+    dates = {p.stat().st_mtime for p in (room / "work").rglob("*")}
+    assert len(dates) == 1
+    for name, run in key["runs"].items():
+        assert Path(run["path"]) == room / "work" / name / stage_blind.PROJECTS[run["fixture"]]
+
+
+def test_the_listing_order_does_not_give_the_variant_away(room):
+    orders = set()
+    for i in range(12):
+        (room / str(i)).mkdir()
+        key, _ = _stage(room / str(i), "--only", "python-data-pipeline")
+        orders.add(tuple(key["runs"][n]["variant"] for n in sorted(key["runs"])))
+    assert len(orders) > 1
+
+
+def test_only_and_the_run_counts_pick_what_is_staged(room):
+    key, _ = _stage(room, "--only", "js-payments-service", "--broken-runs", "3", "--clean-runs", "0")
+    assert [(r["fixture"], r["variant"]) for r in key["runs"].values()] == [("js-payments-service", "broken")] * 3
+
+
+@pytest.mark.parametrize("dest, key, why", [
+    ("py-clean/work", "key.json", "says"),
+    ("Broken", "key.json", "says"),
+    ("work", "work/key.json", "inside"),
+    ("full", "key.json", "empty"),
+    ("clone/work", "key.json", "answer key"),
+    ("work", "old.json", "exists"),
+])
+def test_a_staging_that_would_leak_or_overwrite_is_refused(room, dest, key, why):
+    (room / "full").mkdir()
+    (room / "full" / "mine.txt").write_text("keep")
+    (room / "old.json").write_text("keep")
+    (room / "clone" / "examples").mkdir(parents=True)
+    (room / "clone" / "examples" / "AUDIT-EXPECTATIONS.md").write_text("answers")
+    before = sorted(room.rglob("*"))
+    r = _run(room / dest, "--key", room / key)
+    assert r.returncode != 0 and why in r.stderr, r.stdout + r.stderr
+    assert sorted(room.rglob("*")) == before
+    assert (room / "old.json").read_text() == "keep"
+
+
+def test_staging_inside_this_repository_is_refused(room):
+    r = _run(ROOT / "scratch-stage", "--key", room / "key.json")
+    assert r.returncode != 0 and not (ROOT / "scratch-stage").exists()
+
+
+@pytest.mark.parametrize("line, tell", [
+    ("# mirrors the JS clean fixture (ui/checkout.js).", True),
+    ("// the broken variant returns no lineage", True),
+    ("see js-payments-service/clean for the honest one", True),
+    ("// VIOLATION P2: upward import", True),
+    ("a clean way to round the total", False),
+    ("raise ValueError('broken pipe')", False),
+])
+def test_a_line_that_names_the_variant_is_a_tell(line, tell):
+    assert bool(stage_blind.tells(line)) is tell

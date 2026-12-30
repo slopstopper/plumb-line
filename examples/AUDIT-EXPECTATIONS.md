@@ -35,6 +35,22 @@ planted violation blocks the release.
    clean (`grep -ri violation <scratch>` returns nothing) before dispatching:
    until v0.8.0 this step did not exist, and the JS `broken/` runs recorded
    through v0.7.3 were scored on an annotated fixture.
+
+   **Do not let the path name the variant** (#742). Neither the directory the
+   auditor is given nor any above it may say `broken` or `clean`: the auditor
+   sees the path, and prints it in the report's `scope:` line. That includes the
+   order: a set where the broken copies always come first says the same thing.
+
+   `scripts/stage_blind.py` does all of this step, from any directory:
+
+   ```sh
+   python3 scripts/stage_blind.py <work-dir> --key <file>
+   ```
+
+   It puts each copy in `<work-dir>/<random id>/`, as `payments`, `pipeline` or
+   `loyalty`, and writes which is which to the key file. Give an auditor its own
+   copy's path and nothing about the others, keep the key where no auditor can
+   read it, and open it to score. Record the key's mapping with the run.
 3. Supply the declared architecture the way a real project owner would (the
    auditor cannot infer a project's own rules): one-way direction
    `ui → services → engine → data` (non-adjacent downward skips allowed);

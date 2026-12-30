@@ -543,3 +543,25 @@ def test_every_scripts_test_file_is_named_in_ci():
 ])
 def test_only_a_pytest_command_counts_as_running_a_file(line, runs):
     assert ("test_x.py" in _scripts_tests_ci_runs(line + "\n")) is runs
+
+
+def test_no_file_an_auditor_reads_says_which_variant_it_is():
+    # py-clean's ui/report.py said "mirrors the JS clean fixture" from v0.6.0 to
+    # v0.12.1 (#741). The staging strips the "violation" lines, so what must
+    # hold is what is left after it, in the tree as it is now.
+    sys.path.insert(0, str(EXAMPLES.parent / "scripts"))
+    import stage_blind
+    found, read_files = [], 0
+    for fixture in stage_blind.PROJECTS:
+        for variant in ("broken", "clean"):
+            top = EXAMPLES / fixture / variant
+            names = subprocess.run(["git", "ls-files", "-z", "."], cwd=top, capture_output=True,
+                                   check=True).stdout.decode().split("\0")
+            for name in names:
+                if not name or name in stage_blind.KEY_FILES:
+                    continue
+                read_files += 1
+                left = stage_blind.strip((top / name).read_bytes()).decode("utf-8", "replace")
+                found += [f"{fixture}/{variant}/{name}: {t}" for t in stage_blind.tells(left)]
+    assert read_files
+    assert not found, found

@@ -51,17 +51,20 @@ stdin/exit-code CLIs, see `adapters/adapter-contract.md`).
 To show a given agent can actually execute the method — rather than assert
 it — run the blind-validation protocol this repo scores Claude against:
 
-1. Stage the fixtures with the scaffold scripts in `evals/audit-*/scaffold.sh`
-   (they copy `examples/` fixtures and strip the answer keys; each verifies
-   its own strip). **Run each scaffold from a scratch directory OUTSIDE the
-   repository** — the scripts stage to `./fixture` relative to where you run
-   them, and a fixture staged inside the repo leaves the agent one relative
-   path away from `examples/`' answer keys, silently inflating a pass.
-   Confirm the staged tree has no path back into the repository.
+1. Stage the fixtures with
+   `python3 scripts/stage_blind.py <work-dir> --key <file>`. It copies the
+   `examples/` fixtures, strips the answer keys and gives each copy a neutral
+   name, so the path does not say whether there is anything to find. **The work
+   directory must be outside the repository**, and the script refuses one that
+   is not: a fixture staged inside leaves the agent one relative path away from
+   `examples/`' answer keys, silently inflating a pass. Keep the key file where
+   the agent cannot read it.
 2. Give the agent only: the two required-reading files above, the staged
    fixture, and the declared-architecture paragraph from the matching
    [`evals/audit-*/prompt.md`](../evals/) — it carries the architecture
-   verbatim and no answer key. **Withhold
+   verbatim and no answer key. (There is none for `test-honesty`; its
+   declaration is in `AUDIT-EXPECTATIONS.md` step 3, for you to pass on.)
+   **Withhold
    [`examples/AUDIT-EXPECTATIONS.md`](../examples/AUDIT-EXPECTATIONS.md)
    from the agent** — it contains the expected findings; you read it only
    when scoring.
