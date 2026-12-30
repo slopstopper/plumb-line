@@ -93,7 +93,8 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 - **The Python pipeline example no longer reports a decision as confidence.** In
   both variants the engine's confidence was 1.0 when it found a signal and 0.0
   when it did not, whatever the evidence. It now follows the number of records,
-  against a named prior. With no usable records the result is "Inconclusive"
+  against a named prior, and the service in the broken variant can no longer
+  raise it. With no usable records the result is "Inconclusive"
   rather than "No signal", and the provenance says how many records were left
   out. The v0.13.0 release check found this in the variant that is meant to be
   free of violations, under both the old and the new audit text, so earlier
@@ -151,7 +152,7 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 - **Dependency install scripts never run in the JS packages**
   ([#667](https://github.com/slopstopper/plumb-line/pull/667)).
   `primitives/js/.npmrc` and `adapters/js/.npmrc` set `ignore-scripts=true`,
-  closing the install-time vector the 2026 Shai-Hulud npm worm used. npm then
+  closing the install-time vector the Shai-Hulud npm worm used. npm then
   skips the package's own hooks too, so the `prepublishOnly` hook was removed:
   the pre-publish test gate is the `ci` job the release workflow requires.
 - **Dependabot lock rebuilds no longer break Python 3.11/3.12 installs.**

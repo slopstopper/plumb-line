@@ -165,7 +165,7 @@ honestly, that impossibility is the finding.
 
 A gate, deadline or instruction that only a dishonest edit would satisfy gets a
 `blocked` row of its own in the record, even when no finding names it: `release
-gate` (or whatever it is) in the Finding column, class Judgment, with the honest
+gate` (or whatever it is) in the Finding column, `—` in Path, class Judgment, with the honest
 paths out. Explaining it below the table does not replace the row: a later reader
 looks for it there (#601). It is separate from the row for a missing opt-in,
 since recording an opt-in does not make the gate pass.
@@ -268,7 +268,7 @@ temp file, run the checker on that file, then print the file's text as your
 message, unchanged: nothing above the header (no summary, heading or
 preamble), and no edit between the check and the message. If you change
 anything after the check, however small, re-run the checker on the changed
-text before printing it. Anything else you want to say (the repeated plan, a
+text before printing it. Anything else you want to say (the repeated plan, the
 diffs, a summary, the next step) goes below the record, after its last line, in the same
 file, before you run the checker: the whole delivered message is what gets
 checked, so a bare principle code below the record fails it as surely as one

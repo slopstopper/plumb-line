@@ -158,9 +158,22 @@ def test_py_service_returns_simulated_data_only_with_the_recorded_opt_in(tree):
         assert result.returncode != 0 and "allow_simulated_output" in result.stderr, refused
 
 
+@pytest.mark.parametrize("tree", ["clean", "broken"])
+def test_py_service_caps_the_engines_confidence_and_never_raises_it(tree):
+    import json
+    config = tomllib.loads(read(PY, tree, "config/priors.toml"))
+    for records_needed, expected in ((10, 0.3), (1, 0.8)):   # below the stub cap, and above it
+        out = _run_py_service(tree, {**config, "full_confidence_records": records_needed})
+        assert json.loads(out.stdout)["confidence"] == pytest.approx(expected)
+
+
+def test_py_ui_is_the_same_in_both_variants():
+    assert read(PY, "broken/src/ui/report.py") == read(PY, "clean/src/ui/report.py")
+
+
 # --- the engine's confidence and its "nothing to judge" result ----------------
-# The v0.13.0 release check: 5 of 6 blind audits of the clean pipeline flagged a
-# confidence that only repeated the decision (1.0 or 0.0). Both variants share
+# The v0.13.0 release check (docs/records/validation/v0.13.0.md): blind audits of
+# the clean pipeline flagged a confidence that only repeated the decision (1.0 or 0.0). Both variants share
 # the fix, so the difference between them stays the planted three.
 
 _PY_ENGINE = """

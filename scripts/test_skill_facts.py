@@ -877,8 +877,8 @@ def test_the_breadth_query_labels_name_principles_as_the_ruleset_does():
 
 
 def test_remediate_records_a_gate_only_dishonesty_would_satisfy_as_a_row():
-    # In three of eight harness runs the gate was named only in prose, so the
-    # record a later reader keeps did not show it (#601).
+    # Harness runs named the gate only in prose, so the record a later reader
+    # keeps did not show it (#601; docs/records/validation/v0.12.0.md, v0.13.0.md).
     text = " ".join(SKILLS["plumb-line-remediate"].split())
     assert "gets a `blocked` row of its own in the record" in text
     assert "even when no finding names it" in text

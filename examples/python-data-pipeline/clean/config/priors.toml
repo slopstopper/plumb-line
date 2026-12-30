@@ -1,6 +1,7 @@
 version = "1.2.0"
 signal_threshold = 0.65
 # How many records it takes to be fully confident in a result. A judgment call.
+# Records left out do not lower it; the provenance says how many there were.
 full_confidence_records = 10
 stub_confidence = 0.8
 # No live source is connected yet. The pipeline owner allows the labelled stub
