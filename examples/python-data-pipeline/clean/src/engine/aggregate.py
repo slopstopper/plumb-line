@@ -1,6 +1,6 @@
 """
 engine/aggregate.py
-Pure aggregation logic. Reads threshold prior from injected config — no hardcoded weights.
+Pure aggregation logic.
 Layer: engine. Allowed imports: data only.
 """
 
@@ -10,7 +10,6 @@ from src.data.schema import NUMERIC_FIELDS
 def aggregate_records(records, config):
     """
     Aggregate a list of records and determine whether a signal is present.
-    The signal threshold comes exclusively from the injected config argument.
 
     Args:
         records: list of dicts, each with fields matching schema.FIELD_TYPES
@@ -20,7 +19,7 @@ def aggregate_records(records, config):
         dict with keys:
             mean            - float or None
             signal_detected - bool
-            result          - mean if signal detected, else None (null result is valid)
+            result          - mean if signal detected, else None
             provenance      - str describing how the result was derived
             confidence      - float 0–1
             weights_version - str, config version used

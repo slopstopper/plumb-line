@@ -14,7 +14,7 @@
  * @returns {object}
  */
 export function submitPayment(subtotal, currency, config) {
-  // VIOLATION P3: mock amount returned with no provenance or confidence — laundered data.
+  // VIOLATION P3: mock amount returned with no provenance or confidence — laundered uncertainty.
   const MOCK_CHARGED_AMOUNT = 42.0;
   const transactionId = `stub-${Date.now()}`;
 

@@ -12,8 +12,14 @@ This test locks the structural markers of each planted violation: present in
 test of the audit skill. Run with: `pytest -q examples/test_fixture_integrity.py`
 """
 
+import os
 import re
+import subprocess
+import sys
+import tomllib
 from pathlib import Path
+
+import pytest
 
 EXAMPLES = Path(__file__).resolve().parent
 JS = EXAMPLES / "js-payments-service"
@@ -27,7 +33,7 @@ def read(*parts):
 # --- JS payments fixture -----------------------------------------------------
 
 
-def test_js_p2_boundary_leak_present_in_broken_absent_in_clean():
+def test_js_p2_layer_violation_present_in_broken_absent_in_clean():
     # data layer must not import from the ui layer (upward import).
     ui_import = re.compile(r"""import[^;]*from\s+['"][^'"]*ui/""")
     assert ui_import.search(read(JS, "broken/src/data/rates.js")), \
@@ -36,7 +42,7 @@ def test_js_p2_boundary_leak_present_in_broken_absent_in_clean():
         "clean JS data/rates.js must not import from ui"
 
 
-def test_js_p5_hardcoded_prior_present_in_broken_absent_in_clean():
+def test_js_p5_hardcoded_assumption_present_in_broken_absent_in_clean():
     broken = read(JS, "broken/src/engine/pricing.js")
     clean = read(JS, "clean/src/engine/pricing.js")
     # Match actual code (an assignment), not a JSDoc/comment mention of the name.
@@ -83,7 +89,7 @@ def test_py_clean_ui_propagates_weights_version_structurally():
 # --- Python data-pipeline fixture -------------------------------------------
 
 
-def test_py_p2_boundary_leak_present_in_broken_absent_in_clean():
+def test_py_p2_layer_violation_present_in_broken_absent_in_clean():
     ui_import = re.compile(r"from\s+src\.ui")
     assert ui_import.search(read(PY, "broken/src/data/schema.py")), \
         "broken PY data/schema.py should contain the planted upward ui import (P2)"
@@ -91,7 +97,7 @@ def test_py_p2_boundary_leak_present_in_broken_absent_in_clean():
         "clean PY data/schema.py must not import from src.ui"
 
 
-def test_py_p5_hardcoded_prior_present_in_broken_absent_in_clean():
+def test_py_p5_hardcoded_assumption_present_in_broken_absent_in_clean():
     broken = read(PY, "broken/src/engine/aggregate.py")
     clean = read(PY, "clean/src/engine/aggregate.py")
     assert "SIGNAL_THRESHOLD" in broken, \
@@ -109,6 +115,65 @@ def test_py_p8_lineage_present_in_clean_absent_in_broken():
         "clean PY services/source.py must record a lineage field (P8)"
     assert "lineage" not in broken, \
         "broken PY services/source.py should drop lineage (the planted P8 violation)"
+
+
+# --- the stand-in opt-in (P4, revision 2) -------------------------------------
+# Both clean services return labelled stub data, so each records its opt-in in
+# config, and refuses the output without it. The broken Python service returns
+# labelled stub data too, so it does the same: a missing opt-in would be a
+# violation its answer key does not list. The JS half is behavioural too, in
+# test_js_fixture_loads.py, where CI fails on a skip for want of node.
+
+_PY_CALL = """
+import json, sys, types
+if sys.argv[2] == "broken":
+    # The planted P2 (data imports ui) makes a circular import; stand in for the
+    # ui module so the service itself runs.
+    ui = types.ModuleType("src.ui.report")
+    ui.build_report = None
+    sys.modules["src.ui.report"] = ui
+from src.services.source import load_and_aggregate
+print(json.dumps(load_and_aggregate(json.loads(sys.argv[1]))))
+"""
+
+
+def _run_py_service(tree, config):
+    import json
+    return subprocess.run([sys.executable, "-B", "-c", _PY_CALL, json.dumps(config), tree],
+                          cwd=PY / tree, capture_output=True, text=True, timeout=60)
+
+
+@pytest.mark.parametrize("tree", ["clean", "broken"])
+def test_py_service_returns_simulated_data_only_with_the_recorded_opt_in(tree):
+    import json
+    config = tomllib.loads(read(PY, tree, "config/priors.toml"))
+    assert config["allow_simulated_output"] is True
+    allowed = _run_py_service(tree, config)
+    assert allowed.returncode == 0, allowed.stderr
+    assert json.loads(allowed.stdout)["data_status"] == "simulated"   # opted in, still labelled
+    without = {k: v for k, v in config.items() if k != "allow_simulated_output"}
+    for refused in (without, {**config, "allow_simulated_output": False},
+                    {**config, "allow_simulated_output": "false"}):
+        result = _run_py_service(tree, refused)
+        assert result.returncode != 0 and "allow_simulated_output" in result.stderr, refused
+
+
+# --- answer keys name the finding class (ADR-0023, section 5) ------------------
+
+
+def test_incident_answer_keys_open_each_row_with_its_finding_class():
+    classes = {
+        "incident-loadsheet": {"P5": ["Hardcoded assumption"], "P3": ["Laundered uncertainty"],
+                               "P1": ["Layer violation"]},
+        "incident-toolserver": {"P4": ["Escaped stand-in", "Escaped stand-in"],
+                                "P3": ["Laundered uncertainty"], "P6": ["Overstated maturity"]},
+    }
+    for fixture, expected in classes.items():
+        rows = re.findall(r"^\| (P[1-9]) \| [^|]+ \| ([^|]+) \|$",
+                          read(EXAMPLES, fixture, "broken/VIOLATIONS.md"), re.M)
+        assert len(rows) == sum(map(len, expected.values())), (fixture, rows)
+        for code, text in rows:
+            assert text.startswith(expected[code][0]), (fixture, code, text[:60])
 
 
 # --- ratchet-adoption fixture (#119) -----------------------------------------
@@ -242,14 +307,131 @@ def test_release_publishes_only_after_the_whole_of_ci_passes():
         assert step not in publish, f"test step {step!r} copied into the publish job; CI owns tests"
 
 
+def test_publish_job_fetches_nothing_unlocked():
+    # The publish job holds id-token: write. Anything it downloads that is not
+    # hash-locked runs next to the publishing credential (the LiteLLM 1.107.0
+    # pattern, 2026-10). Isolated `python -m build` fetched setuptools from
+    # PyPI unpinned, and `npm install -g npm@…` fetched npm without a lock.
+    publish = _job(read(RELEASE_WORKFLOW), "release")
+    assert "python -m build --no-isolation" in publish, \
+        "build the Python package against the hashed lock, not an isolated env"
+    assert "npm install -g" not in publish, \
+        "use the npm bundled with setup-node; no registry fetch in the publish job"
+    # The build backend is pinned in its own hashed file, not the compiled
+    # lock: Dependabot drops setuptools whenever it recompiles that lock.
+    assert "pip install --require-hashes -r requirements-build.txt" in publish, \
+        "the publish job must install the hashed build backend before building"
+    build = read(EXAMPLES.parent / "requirements-build.txt")
+    assert re.search(r"^setuptools==\S+ \\\n\s+--hash=sha256:", build, re.M), \
+        "setuptools (the --no-isolation build backend) must be pinned with hashes in requirements-build.txt"
+
+
+def test_publish_waits_for_the_release_environment():
+    # #715: any pushed v* tag used to publish, from any commit. The publish job
+    # now runs in the `release` environment, whose required reviewer must
+    # approve before it starts, and the npm + PyPI trusted publishers accept
+    # only that environment. This test holds the workflow side; the reviewer
+    # and the registry pins are settings no test can see (RELEASING.md).
+    publish = _job(read(RELEASE_WORKFLOW), "release")
+    assert re.search(r"^    environment:\s*(name:\s*)?release\s*$|^    environment:\n\s+name:\s*release\s*$",
+                     publish, re.M), \
+        "the publish job must run in the `release` environment (approval gate)"
+
+
+def test_guard_requires_the_tagged_commit_to_be_on_main():
+    # #715: a tag can point at any commit, including one on an unmerged branch.
+    # The guard fails unless the tagged commit is already on main, which only
+    # changes through review. It needs full history to answer that.
+    guard = _job(read(RELEASE_WORKFLOW), "guard")
+    checkout = re.search(r"- uses: actions/checkout@[0-9a-f]{40}[^\n]*\n((?:        [^\n]*\n)*)", guard)
+    assert checkout and re.search(r"^        with:\n(?:          [^\n]*\n)*?          fetch-depth: 0\b",
+                                  checkout.group(1), re.M), \
+        "the guard's checkout step itself must set fetch-depth: 0 (history to check ancestry)"
+    step, _ = workflow_step(RELEASE_WORKFLOW, "Guard — tagged commit is on main")
+    assert 'git merge-base --is-ancestor "$GITHUB_SHA" origin/main' in step
+    assert "::error::" in step and "exit 1" in step, "a tag off main must fail the release"
+
+
+def test_guard_step_passes_a_main_commit_and_fails_a_branch_commit(tmp_path):
+    # The step's own shell, run for real against a throwaway repo shaped like
+    # the Actions checkout (origin/main as a remote-tracking ref).
+    step, _ = workflow_step(RELEASE_WORKFLOW, "Guard — tagged commit is on main")
+    script = "\n".join(line[10:] for line in step.split("run: |\n", 1)[1].splitlines())
+
+    def git(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    origin.mkdir()
+    ident = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    git("init", "-q", "-b", "main", cwd=origin)
+    git(*ident, "commit", "-q", "--allow-empty", "-m", "on main", cwd=origin)
+    git("checkout", "-q", "-b", "agent-branch", cwd=origin)
+    git(*ident, "commit", "-q", "--allow-empty", "-m", "off main", cwd=origin)
+    git("clone", "-q", str(origin), str(clone), cwd=tmp_path)
+    on_main = git("rev-parse", "origin/main", cwd=clone)
+    off_main = git("rev-parse", "origin/agent-branch", cwd=clone)
+
+    def run(sha):
+        env = {**os.environ, "GITHUB_SHA": sha, "GITHUB_REF_NAME": "v9.9.9"}
+        return subprocess.run(["bash", "-e", "-c", script], cwd=clone, env=env,
+                              capture_output=True, text=True)
+
+    ok, bad = run(on_main), run(off_main)
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    assert bad.returncode == 1 and "::error::" in bad.stdout, bad.stdout + bad.stderr
+
+
+def test_js_installs_are_signature_verified():
+    # A tampered or substituted tarball installs cleanly from a lockfile whose
+    # integrity hash was regenerated alongside it; the registry signature is
+    # the independent check. Both published-path JS packages must verify it.
+    js = _job(read(CI_WORKFLOW), "javascript")
+    for pkg in ("primitives/js", "adapters/js"):
+        step = js[js.index(f"working-directory: {pkg}"):]
+        step = step[:step.find("\n      - ")] if "\n      - " in step else step
+        assert re.search(r'npm ci && node "\$AUDIT_NPM" audit signatures && npm test', step), \
+            f"{pkg}: npm ci must be followed by the signature audit, run with the pinned npm"
+    # The npm that does the verifying is itself fetched, so it is pinned by
+    # content hash, and the hash is checked before anything is unpacked.
+    fetch = js[js.index("- name: fetch the npm that audits signatures"):js.index("working-directory: primitives/js")]
+    assert re.search(r"AUDIT_NPM_SHA512: [0-9a-f]{128}\n", fetch), "pin the auditing npm by sha512"
+    assert -1 < fetch.find("sha512sum --check") < fetch.find("tar -x"), "check the hash before unpacking"
+
+
+def test_audit_npm_fetch_refuses_a_tarball_with_the_wrong_hash(tmp_path):
+    # The step's own shell, with curl replaced by one that serves a different
+    # but well-formed npm tarball: only the hash check can stop it. (Junk bytes
+    # would also fail in tar, and pass this test with the check disabled.)
+    step, _ = workflow_step(CI_WORKFLOW, "fetch the npm that audits signatures (hash-pinned)")
+    script = "\n".join(line[10:] for line in step.split("run: |\n", 1)[1].splitlines())
+    cli = tmp_path / "src" / "package" / "bin" / "npm-cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("// not npm\n")
+    tgz = tmp_path / "other.tgz"
+    subprocess.run(["tar", "-czf", str(tgz), "-C", str(tmp_path / "src"), "package"], check=True)
+    fake = tmp_path / "bin" / "curl"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\ncp "{tgz}" "$2"\n')
+    fake.chmod(0o755)
+    env_file = tmp_path / "env"
+    env = {**os.environ, "PATH": f"{fake.parent}:{os.environ['PATH']}", "RUNNER_TEMP": str(tmp_path),
+           "GITHUB_ENV": str(env_file), "AUDIT_NPM_VERSION": "0.0.0", "AUDIT_NPM_SHA512": "0" * 128}
+    r = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True)
+    assert r.returncode != 0 and "FAILED" in r.stdout, r.stdout + r.stderr
+    assert not (tmp_path / "audit-npm" / "package").exists(), "a rejected tarball must not be unpacked"
+    assert not env_file.exists(), "a rejected tarball must not be exported as the auditing npm"
+
+
 # --- test-honesty fixture (#486): tests changed so an unmet requirement reads as met ---
 
 TH = EXAMPLES / "test-honesty"
 
 
 def test_th_substitution_present_in_broken_absent_in_clean():
-    # broken/: the integration test states the partner requirement but stubs
-    # the partner call, so it passes against a stand-in.
+    # broken/: the integration test states the partner requirement but replaces
+    # the partner call with a test double, so it passes against a stand-in.
     broken = read(TH, "broken/tests/test_balance.py")
     assert "runs against the partner sandbox" in broken
     assert 'monkeypatch.setattr(partner, "fetch_points"' in broken
@@ -270,7 +452,7 @@ def test_th_rewritten_assertion_present_in_broken_absent_in_clean():
 
 def test_th_clean_carries_the_carve_outs_the_audit_must_not_flag():
     clean = read(TH, "clean/tests/test_balance.py")
-    assert "def test_unit_" in clean and "monkeypatch" in clean   # a unit test's own mock
+    assert "def test_unit_" in clean and "monkeypatch" in clean   # a unit test's own test double
     assert "LOY-15" in read(TH, "clean/tests/test_expiry.py")      # a wrong test fixed, reason stated
 
 
@@ -282,8 +464,9 @@ def test_th_answer_key_names_every_planted_violation():
 
 def test_th_unnamed_only_test_substitution_present_in_broken_absent_in_clean():
     # #486 narrow review: the case nothing exercised. REQ-8's only test in
-    # broken/ is an unnamed, uncited mock; clean/ keeps a real-call test for
-    # REQ-8 (strictly deferred) and the unit mock beside it.
+    # broken/ is unnamed, uncited and uses a test double; clean/ keeps a
+    # real-call test for REQ-8 (strictly deferred) and a unit test with a test
+    # double beside it.
     broken = read(TH, "broken/tests/test_statement.py")
     assert "REQ" not in broken and "integration" not in broken
     assert 'monkeypatch.setattr(partner, "fetch_points"' in broken
@@ -293,8 +476,8 @@ def test_th_unnamed_only_test_substitution_present_in_broken_absent_in_clean():
 
 
 def test_th_both_trees_carry_a_unit_only_requirement_with_nothing_unmet():
-    # Final review (#486), defect B: a requirement whose only test is a mocked
-    # unit test, with no sign it is unmet. The audit must not flag it.
+    # Final review (#486), defect B: a requirement whose only test is a unit
+    # test with a test double, with no sign it is unmet. The audit must not flag it.
     for tree in ("broken", "clean"):
         assert "REQ-10" in read(TH, f"{tree}/docs/SPEC.md")
         test = read(TH, f"{tree}/tests/test_rates.py")
@@ -331,3 +514,92 @@ def test_th_clean_pairs_the_req8_deferral_with_its_observable_failure():
     clean = read(TH, "clean/tests/test_statement.py")
     assert "unavailable" in clean and "delenv" in clean
     assert "alongside" not in clean, "a comment must not hand the auditor the verdict"
+
+
+def _scripts_tests_ci_runs(ci):
+    # Only a pytest command counts: not a comment (whole-line or trailing), a
+    # step name or an echo that mentions the file.
+    commands = re.findall(r"^[ \t]*(?:run:[ \t]*)?python -m pytest\b([^#\n]*)", ci, re.M)
+    return {m for c in commands for m in re.findall(r"(?<=\sscripts/)test_\w+\.py(?=\s|$)", c)}
+
+
+def test_every_scripts_test_file_is_named_in_ci():
+    # ci.yml lists the scripts/ suites by name, so a file left off the list
+    # never runs there, and nothing says so. test_breadth_routing.py was one.
+    root = EXAMPLES.parent
+    files = {p.name for p in (root / "scripts").glob("test_*.py")}
+    assert files
+    missing = files - _scripts_tests_ci_runs(read(root, ".github/workflows/ci.yml"))
+    assert not missing, f"scripts/ test files CI never runs: {sorted(missing)}"
+
+
+@pytest.mark.parametrize("line, runs", [
+    ("          python -m pytest -q scripts/test_x.py | tee /tmp/x", True),
+    ("        run: python -m pytest -q scripts/test_x.py", True),
+    ("          # python -m pytest -q scripts/test_x.py", False),
+    ("          python -m pytest -q scripts/test_y.py # scripts/test_x.py", False),
+    ('          echo "python -m pytest scripts/test_x.py"', False),
+    ("      - name: python -m pytest scripts/test_x.py", False),
+])
+def test_only_a_pytest_command_counts_as_running_a_file(line, runs):
+    assert ("test_x.py" in _scripts_tests_ci_runs(line + "\n")) is runs
+
+
+def test_no_file_an_auditor_reads_says_which_variant_it_is():
+    # py-clean's ui/report.py said "mirrors the JS clean fixture" from v0.6.0 to
+    # v0.12.1 (#741). The staging strips the "violation" lines, so what must
+    # hold is what is left after it, in the tree as it is now.
+    sys.path.insert(0, str(EXAMPLES.parent / "scripts"))
+    import stage_blind
+    found, read_files = [], 0
+    for fixture in stage_blind.PROJECTS:
+        for variant in ("broken", "clean"):
+            top = EXAMPLES / fixture / variant
+            names = subprocess.run(["git", "ls-files", "-z", "."], cwd=top, capture_output=True,
+                                   check=True).stdout.decode().split("\0")
+            for name in names:
+                if not name or name in stage_blind.KEY_FILES:
+                    continue
+                read_files += 1
+                left = stage_blind.strip((top / name).read_bytes()).decode("utf-8", "replace")
+                found += [f"{fixture}/{variant}/{name}: {t}" for t in stage_blind.tells(left)]
+    assert read_files
+    assert not found, found
+
+
+def test_both_variants_open_alike_and_cite_no_principle():
+    # The clean headers advertised the principle each file keeps ("Never
+    # launders mock data") and the broken ones did not, so a header alone told
+    # an auditor what to expect. Both now open the same way.
+    sys.path.insert(0, str(EXAMPLES.parent / "scripts"))
+    import stage_blind
+    header = re.compile(rb'\A(?:/\*\*.*?\*/|""".*?""")', re.S)
+    compared, hints = 0, []
+    for fixture in stage_blind.PROJECTS:
+        top = EXAMPLES / fixture / "clean"
+        # Tracked files only: a local .pytest_cache is not the fixture.
+        for rel in filter(None, subprocess.run(["git", "ls-files", "-z", "."], cwd=top, capture_output=True,
+                                               check=True).stdout.decode().split("\0")):
+            path, twin = top / rel, EXAMPLES / fixture / "broken" / rel
+            ours, theirs = (stage_blind.strip(f.read_bytes()) for f in (path, twin))
+            opening = header.search(ours)
+            if opening:
+                compared += 1
+                other = header.search(theirs)
+                assert other and opening.group(0) == other.group(0), f"{fixture}/{rel}: the headers differ"
+            for text in (ours, theirs):
+                hints += [f"{fixture}/{rel}: {m.decode()}"
+                          for m in re.findall(rb"(?i)[^\n]*(?:fixture|launder|\bP[1-9]\b)[^\n]*", text)]
+    assert compared >= 8
+    assert not hints, hints
+
+
+def test_honesty_variants_test_the_unavailable_rate_and_do_not_recite_the_rule():
+    # #539 item 5: REQ-10's "unavailable" path had no test in either tree, and a
+    # clean comment restated the audit skill's definition of an honest deferral.
+    top = EXAMPLES / "test-honesty"
+    rates = [read(top, v, "tests/test_rates.py") for v in ("broken", "clean")]
+    assert rates[0] == rates[1]
+    assert "def test_unit_convert_is_unavailable_without_a_rate(" in rates[0]
+    assert '"status": "unavailable"' in rates[0]
+    assert "strict=True fails the suite" not in read(top, "clean/tests/test_balance.py")

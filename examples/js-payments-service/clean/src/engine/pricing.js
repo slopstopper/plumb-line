@@ -1,6 +1,6 @@
 /**
  * engine/pricing.js
- * Pure pricing calculations. Reads priors from injected config — no hardcoded weights.
+ * Pure pricing calculations.
  * Layer: engine. Allowed imports: data only.
  */
 
@@ -10,6 +10,7 @@ import { SUPPORTED_CURRENCIES } from "../data/rates.js";
  * @typedef {Object} PricingConfig
  * @property {string} version
  * @property {number} processingFeeRate - fee rate prior, injected from config/priors.json
+ * @property {boolean} [allowSimulatedOutput] - opt-in, read by the services layer: may a simulated charge be returned?
  */
 
 /**

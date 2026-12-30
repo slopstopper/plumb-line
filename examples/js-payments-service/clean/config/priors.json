@@ -1,5 +1,7 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "processingFeeRate": 0.029,
+  "allowSimulatedOutput": true,
+  "allowSimulatedOutputReason": "No live gateway is connected yet. The payments owner allows the labelled stub response until one is.",
   "description": "Injected priors for the pricing engine. All weights are explicit config, not hardcoded constants."
 }

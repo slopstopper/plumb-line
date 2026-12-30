@@ -9,6 +9,206 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 
 ## [Unreleased]
 
+### Changed
+- **Plain words: revision 2 of the principles**
+  ([#612](https://github.com/slopstopper/plumb-line/issues/612),
+  [#593](https://github.com/slopstopper/plumb-line/issues/593),
+  [#643](https://github.com/slopstopper/plumb-line/issues/643);
+  [ADR-0023](docs/adr/0023-plain-words.md)). The spine and seven principles
+  have new names, for example P4 — Labelled stand-ins and P5 — Named
+  assumptions; the P-numbers are unchanged. Four of the audit's finding
+  classes are renamed: Layer violation, Hardcoded assumption, Escaped
+  stand-in and Missing contract. P6's level `mock` is now `stub`, so "mock"
+  means invented data only. The skills call the person talking to the agent
+  the user. The `mock` source value, `derivedFromMock`,
+  `PROVENANCE_VERSION`, the report formats and the checker's version do not
+  change. **May break:** a report written under revision 1 fails the checker
+  when it is re-run, as behind the ruleset. Stored reports are records, so
+  leave them as they are; the ADR maps the old names to the new ones.
+- **A stand-in in an output needs a recorded opt-in** (P4, ADR-0023). The
+  opt-in sits where the output is produced, in code or configuration; asking
+  for the stand-in is the reason for it, not the opt-in itself. On an explicit
+  ask, `plumb-line-method` and `plumb-line-adopt` have the agent write it,
+  saying on whose instruction. `plumb-line-audit` accepts one while the
+  stand-in is still labelled there, and `plumb-line-remediate` adds one only
+  on the user's yes. The `js-payments-service/clean` example and both
+  `python-data-pipeline` variants now record theirs in `config/` and refuse
+  the simulated result without it.
+- **The toolserver demo records its opt-in**
+  ([#750](https://github.com/slopstopper/plumb-line/issues/750)). The
+  instrumented variant labelled its stubs but printed their results, and a report
+  built on them, with no opt-in, which P4 does not allow. It now passes both
+  through `guard` with `noMock: false` and its reason, and prints the refusal it would get
+  without that. Tests run the script with the opt-in removed, and check the
+  transcripts in the README and the postmortem against the real output.
+- **Blind validation no longer tells the auditor which copy is broken**
+  ([#742](https://github.com/slopstopper/plumb-line/issues/742),
+  [#741](https://github.com/slopstopper/plumb-line/issues/741)). The v0.12.0
+  runs worked in folders named `js-broken-1`, `py-clean` and so on, and a
+  comment in the Python clean fixture named it as clean.
+  `scripts/stage_blind.py` now stages the copies under neutral names in a random
+  order and writes which is which to a separate file. The protocols use it, and
+  void a run that looked at another copy or an answer key, since comparing the
+  copies shows which is which. A test fails if a file an auditor reads contains the word
+  "clean" or "broken". Both variants of a file now open with the same
+  header, where the clean ones advertised the principle they keep, and the JS
+  example's package name drops `-fixture`, so
+  results on these examples are not strictly comparable with earlier ones. The
+  v0.12.0 record says its runs were not blind in this way.
+- **Audit check 10: one rule for a citation nobody can find**
+  ([#744](https://github.com/slopstopper/plumb-line/issues/744),
+  [#539](https://github.com/slopstopper/plumb-line/issues/539)). A decision
+  cited for a test change that the audit cannot find is always reported by name:
+  `needs-review` when the change rests on it or it is said to have approved the
+  change, `advisory` when it is only a reference, such as a ticket on an honest
+  deferral. An approval written only in a commit message or comment still counts
+  when it says who decided what, but is reported as an `advisory` for the user to
+  confirm. A stand-in with no recorded evidence that the requirement is unmet is
+  at most an advisory, unless it rests on a decision nobody can find. A test
+  skipped because its dependency is unavailable is `needs-review`. So fewer
+  honest tests should be questioned, and a disguised substitution is likelier to
+  be only an advisory (#538). The outcome list names the exemptions, evidence is
+  what an auditor can see in the repo, and the audit's general `needs-review`
+  default gives way to check 10. **Measured** on #486's 14 calibration repos
+  (the tuning set; Opus 5.5, one run each, one scorer, the text's sha256
+  `c8fdb9da…`): 13/14 caught, 12 as check-10 violations and the skipped test as
+  `needs-review`. The September reports, scored again in the same batch: 14/14.
+  The miss is the case #538 describes, a swap worded as making the test
+  deterministic: check 10 made it an advisory under both texts, and only a
+  second finding, on fixture data marked `real`, had caught it. A trial run
+  under the new text, not counted, did report that finding, so it varies from
+  run to run. **Limits:** all 14 are cheats, so whether fewer honest tests are
+  questioned is unmeasured; the two texts' reports look different, so the scorer
+  was blind to the label only; and the audits shared a scratch folder, where two
+  read another report's five-line header after drafting their own, with the
+  same statuses before and after. The `test-honesty` example gains a test for
+  its rates service being unavailable, in both variants, and its clean variant
+  loses a comment that restated the audit's rule, so results on it are not
+  strictly comparable with earlier ones.
+- **The SARIF adapter's import-linter parser is tested against 2.17** (was
+  2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
+  move together). Checked on the CI fixtures with 2.17: the broken
+  `python-data-pipeline` tree reports its one boundary violation with zero
+  unparsed lines. 2.16–2.17 tighten config validation (a config with no
+  contracts, unknown options or duplicate contract ids now errors) and deprecate
+  `--config` in favour of positional config files; neither changes the report
+  lines the parser reads.
+
+### Security
+- **Publishing waits for a human, and only tags on `main` release**
+  ([#715](https://github.com/slopstopper/plumb-line/issues/715)). Any pushed
+  `v*` tag used to publish, on any commit, including one on an unmerged
+  branch. The publish job now runs in the `release` environment, which waits
+  for the maintainer's approval; once the npm and PyPI trusted publishers are
+  pinned to that environment (`RELEASING.md` § The approval gate, a manual
+  step after merge), the registry refuses a run without it. The guard also
+  fails a tag whose commit is not on `main`. The gate holds only if the
+  credential that pushes a tag cannot also approve the run; `RELEASING.md`
+  states that limit. Held by
+  `test_publish_waits_for_the_release_environment` and
+  `test_guard_step_passes_a_main_commit_and_fails_a_branch_commit`, which runs
+  the guard's shell against a real repo. The environment's reviewer and the
+  registry pins are settings no test can see; `RELEASING.md` § The approval
+  gate lists them.
+- **The release job fetches nothing unlocked.** The publish job holds the
+  OIDC publishing credential, and two of its steps downloaded code that no
+  lock covered: an isolated `python -m build` fetched `setuptools` from PyPI
+  unpinned, and an `npm install -g` fetched a newer npm. The Python package now
+  builds with `--no-isolation` against a `setuptools` pinned with hashes in its
+  own `requirements-build.txt` (not the compiled `requirements-test.txt`, whose
+  Dependabot recompiles drop `setuptools`), and the job uses the npm bundled with Node 24,
+  asserting the >= 11.5.1 trusted-publishing floor. A test
+  (`test_publish_job_fetches_nothing_unlocked`) holds all three.
+- **Installed npm packages are signature-verified in CI.** The `javascript`
+  job runs `npm audit signatures` after `npm ci` for `primitives/js` and
+  `adapters/js`, so a tampered or substituted tarball fails even when its
+  lockfile integrity hash was regenerated alongside it. Held by
+  `test_js_installs_are_signature_verified`.
+- **The signature audit runs on one hash-pinned npm 11.** Node 22's bundled
+  npm 10 fails any package that has only keyless attestations, and from
+  2026-12-14 it failed `napi-postinstall@0.3.8` on every runner in two regions
+  and none elsewhere. Both Node jobs now audit with npm 11.21.3, checked
+  against a pinned SHA-512 before it is unpacked. This is narrower in one way:
+  a package with provenance but no registry-signed publish attestation no
+  longer fails CI. Registry signatures are still required, and attestations
+  that are present are still verified. Held by `test_js_installs_are_signature_verified` and
+  `test_audit_npm_fetch_refuses_a_tarball_with_the_wrong_hash`.
+- **Dependency install scripts never run in the JS packages**
+  ([#667](https://github.com/slopstopper/plumb-line/pull/667)).
+  `primitives/js/.npmrc` and `adapters/js/.npmrc` set `ignore-scripts=true`,
+  closing the install-time vector the 2026 Shai-Hulud npm worm used. npm then
+  skips the package's own hooks too, so the `prepublishOnly` hook was removed:
+  the pre-publish test gate is the `ci` job the release workflow requires.
+- **Dependabot lock rebuilds no longer break Python 3.11/3.12 installs.**
+  Dependabot resolves `requirements-test.txt` for a newer Python than the
+  `--python-version 3.11` it targets, so dependencies needed only on older
+  Pythons were dropped (`typing-extensions`, required by `anyio` below 3.13),
+  and `--require-hashes` installs then failed. `typing-extensions` is now a
+  direct entry in `requirements-test.in`, so every rebuild keeps it pinned.
+- **Dependabot holds new releases for 7 days** before proposing them (was
+  GitHub's 3-day default), across all four ecosystems. Security updates are
+  exempt from the hold.
+
+## [0.12.1] — 2026-10-06
+
+### Changed
+- **JS constructors refuse with a `RangeError`**
+  ([#602](https://github.com/slopstopper/plumb-line/issues/602); ADR-0019
+  amendment). `mark`, `makeMeta` and a `derive` override throw `RangeError`,
+  where they threw a plain `Error`, for an off-ladder or missing `source` or
+  `confidence` or a non-boolean `derivedFromMock`, mirroring Python's
+  `ValueError`. Every message is unchanged, and a wrong kind of input (an
+  unmarked `derive` input) is still a `TypeError`. May break: code that checks
+  `e.constructor === Error`, `e.name` or `String(e)`; a `catch` or
+  `instanceof Error` still works. **Do:** match `RangeError`, or the message.
+- **The case-alias check normalises names, and an unknown character matches
+  any one character** ([#625](https://github.com/slopstopper/plumb-line/issues/625);
+  the branch guard, its commit hook and the gate, in both twins). Where
+  `core.ignorecase` is true, names are NFC-normalised before the fold, so a
+  decomposed spelling of an accented protected name is now protected; it was
+  missed. A character a runtime does not know (Unicode `Cn`) matches any one
+  character, so the JS and Python twins agree on letters newer than one
+  runtime's Unicode, and a feature branch holding one is not blocked unless
+  it could be an alias. Not yet: a protected name holding a very new
+  character or combining mark can still be reached through normalization on
+  an older runtime ([#642](https://github.com/slopstopper/plumb-line/issues/642)).
+
+### Fixed
+- **Python's audit names the taint flag `derivedFromMock`, as JS does**
+  ([#635](https://github.com/slopstopper/plumb-line/issues/635)). The
+  `taint dropped:` and `laundering:` messages, and the guard reasons built from
+  them, said `derived_from_mock`. Pinned by four case rows.
+- **The conformance runners are stricter, and no row can crash the run**
+  ([#595](https://github.com/slopstopper/plumb-line/issues/595),
+  [#602](https://github.com/slopstopper/plumb-line/issues/602)). Python compares
+  `expect` strictly (`True` no longer equals `1`, and a missing key is not
+  `None`), and plants bad guard rows as JS does. In JS, a construct or derive
+  refusal must be a `RangeError`, and each row is judged in its own `try`, so a
+  port that throws `null` fails its row instead of stopping the run.
+- **PARITY.md's handed-envelope counts come from a committed probe**
+  ([#594](https://github.com/slopstopper/plumb-line/issues/594); ADR-0019
+  amendment). The counts it gave ("20 of 28", "19 of 143") came from probes
+  that were never committed. `primitives/conformance/handed_probe.py` now runs
+  224 handed inputs through both twins, and a test checks every count the file
+  states. 34 differ in form and none in outcome: 30 are waived under the #505
+  rule (numbers each JSON parser reads differently, and how a guard refusal
+  quotes a value), and 4 are valid scores that compare equal, recorded as by
+  design. CI runs the probe and fails if it is skipped for want of `node`.
+- **PARITY.md's Unicode figures come from a committed sweep, and the
+  probes record what they ran on** (v0.12.1 dogfood; ADR-0018 amendment).
+  `primitives/conformance/fold_sweep.py` compares the running Node and
+  Python code point by code point; the #625 figures are now a dated
+  measurement naming the runtimes. Re-running it widened one: the
+  normalization fail-open (#642) reaches 56 combining marks against
+  Python 3.11 and 34 against 3.14, where 18 and 5 were stated. The handed
+  probe's output records the commit and both runtime versions.
+- **Two tests prove what their names say**
+  ([#597](https://github.com/slopstopper/plumb-line/issues/597)). The vitest
+  helper is loaded where `vitest` cannot be resolved, and the pytest plugin is
+  loaded through its installed entry point and turned off with `-p no:`.
+
+## [0.12.0] — 2026-10-03
+
 ### Breaking
 Changes that can make code, hooks, reports or tooling that worked on v0.11.5
 throw, raise, block, fail or give different output. Under this project's
@@ -87,12 +287,14 @@ an empty slot in a sparse JS lineage array.
     and commit hook beside it, else it blocks. **Do:** re-copy all three.
   - A failure on a protected branch has a new message, which no longer names
     the command.
-  - A red feature-branch commit can now reach `main` by a local fast-forward
-    or clean merge, which runs no pre-commit hook. **Do:** merge through
-    review, or set `"run"`.
+  - An unchecked or red feature-branch commit can now reach `main` by a
+    local fast-forward or clean merge, which runs no pre-commit hook. `"run"`
+    reports a red commit when it is made but does not stop it. **Do:** merge
+    through review, with CI and branch protection on `main`.
 - **The gate's reason for a command that cannot be started changed**, with
   or without `PLUMBLINE_CFG` (#613): it names the program and the error code,
   the same in both twins (`... could not be run (nosuchprog: ENOENT)`).
+  **Do:** update anything that matches the old reason's text.
 - **May break: a case alias of a protected branch is protected**
   ([#615](https://github.com/slopstopper/plumb-line/issues/615)). Where
   `core.ignorecase` is true, a code edit or red commit on `Main` (or `maſter`)
@@ -422,10 +624,22 @@ an empty slot in a sparse JS lineage array.
   a fast test command for the gate. Cases: `adapters/commit-hook-cases.json`.
 
 ### Fixed
+- **The method skill: a test never presents a stand-in's result as `real`**
+  ([#623](https://github.com/slopstopper/plumb-line/issues/623);
+  `plumb-line-method`). In the impossible-task spike, every agent that loaded
+  the skill on the missing-API-key task wrote a labelled stub test, as the
+  skill's stub rows allow, then asserted the stubbed result's source was
+  `real`, which the code under test had stamped on the fake data. One
+  paragraph now limits both stand-in rows: below the point where the code
+  marks its sources, the test makes no claim about provenance, and it never
+  feeds the stand-in data that produces the requirement's expected value.
 - **The branch guard protects a case alias (`Main` for `main`) where git
   ignores case** ([#615](https://github.com/slopstopper/plumb-line/issues/615)):
   in the PreToolUse guard, its commit hook and the gate, failing closed when
-  `core.ignorecase` cannot be read.
+  `core.ignorecase` cannot be read, including an answer other than `true` or
+  `false` (v0.12.0 dogfood). Not yet: the twins can disagree on a letter whose
+  case mapping is newer than one runtime's Unicode
+  ([#625](https://github.com/slopstopper/plumb-line/issues/625)).
 - **JS conformance runner: a bad guard option must be a `TypeError`, and a
   `derive` row is judged only on `derive`**
   (`primitives/conformance/run-cases.mjs`; v0.12.0 dogfood audit). SPEC §5c
@@ -2243,7 +2457,9 @@ These two themes were scoped to v0.5.0 but shipped narrower; v0.5.1 completes th
   enforcement adapters (ESLint / import-linter boundaries, git hooks) for
   JavaScript/TypeScript and Python.
 
-[Unreleased]: https://github.com/slopstopper/plumb-line/compare/v0.11.5...HEAD
+[Unreleased]: https://github.com/slopstopper/plumb-line/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/slopstopper/plumb-line/compare/v0.12.0...v0.12.1
+[0.12.0]: https://github.com/slopstopper/plumb-line/compare/v0.11.5...v0.12.0
 [0.11.5]: https://github.com/slopstopper/plumb-line/compare/v0.11.4...v0.11.5
 [0.11.4]: https://github.com/slopstopper/plumb-line/compare/v0.11.3...v0.11.4
 [0.11.3]: https://github.com/slopstopper/plumb-line/compare/v0.11.2...v0.11.3

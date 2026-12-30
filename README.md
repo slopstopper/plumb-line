@@ -63,17 +63,19 @@ total.confidence;      // 'low'  only as certain as the weakest input
 
 ## A real incident, reconstructed
 
-A documented failure, boiled down to a few lines ([the demo](examples/incident-toolserver/)): a server checks five tools and reports on their health, and three of the five are stubs that always answer "success". The first run is the program as written. The second is the same program with plumb-line's labels on its values.
+A documented failure, boiled down to a few lines ([the demo](examples/incident-toolserver/)): a server checks five tools and reports on their health, and three of the five are stubs that always answer "success". The first run is the program as written. The second is the same program with plumb-line's labels on its values, and its `guard` check where they are printed.
 
 ```text
 $ node broken/toolserver.mjs
   hash_text          success
+  count_words        success
   spawn_worker       success
   ...
 system health: operational (5/5 tools succeeded)
 
 $ node instrumented/toolserver.mjs
   hash_text          success  [source: real]
+  count_words        success  [source: real]
   spawn_worker       success  [source: mock]
   ...
 system health: operational (5/5 tools succeeded)
@@ -87,9 +89,12 @@ report provenance:
 attempted launder (derive with source: "real"):
   laundering: clean source 'real' but derivedFromMock is true
   source over-claim: source 'real' is cleaner than its ancestry's weakest source 'mock'
+
+same report without the opt-in:
+  provenance refused: mock: the value derives from mock data, and this output does not allow it
 ```
 
-Same code, same "operational". The second version knows that three of its five results came from stubs, and when the code tries to relabel the report as real, the library refuses. That is the whole idea: a mocked result cannot be laundered into a real one.
+Same code, same "operational". The second version knows that three of its five results came from stubs, and when the code relabels the report as real, the library's check flags it. The report is printed only because the demo opts in to showing mock data; without that opt-in, `guard` refuses it. A real server would leave that default on. That is the whole idea: a mocked result cannot be laundered into a real one.
 
 It is the first of three documented incidents reconstructed in this repository, from three different fields:
 
@@ -128,17 +133,21 @@ A findings report, each finding tied to a file, a principle and a suggested fix,
 | `examples/incident-toolserver/broken/toolserver.mjs` | 25-35, 39 | `spawnWorker`, `orchestrateTasks`, `storeMemory` | violation | Mock payloads leave their container unlabelled. The objects carry no mock/stub marker (only a source comment at lines 21-23 says they are stubs), and line 39 puts them in `TOOLS` with no opt-in, so they reach the printed report the same way the real tools do. | P4 — Quarantined fakery |
 | `examples/incident-toolserver/broken/toolserver.mjs` | 26, 30, 34 | `spawnWorker`, `orchestrateTasks`, `storeMemory` | violation | The runtime output claims completed, current work for mock code. `status: "ready"` / `"scheduled"` / `"persisted"` and the ids `worker-1` / `task-1` state that a worker exists, a task was scheduled and memory was stored, but none of that happened (lines 22-23). | P6 — Maturity vocabulary |
 
-[The full report](examples/incident-toolserver/audit-2026-09-30.md) is committed as written, from its header to its format-validation line, at the v0.12.0 release harness (#576). Set against the demo's [answer key](examples/incident-toolserver/broken/VIOLATIONS.md), one P4 — Quarantined fakery violation covers both of the key's P4 rows, and the P6 — Maturity vocabulary row is a confirmed violation. The P3 — Confidence + provenance row is met in part: one violation says the health summary launders the stubs into a clean verdict, and the omission table marks provenance and confidence missing on the stubs, but it judges confidence not needed on the two deterministic real tools, where the key counts it missing on every result. The earlier [`report-format: v3` report](examples/incident-toolserver/audit-2026-09-25.md) is kept as history. The audit is measured rather than trusted; the next section says how.
+[The full report](examples/incident-toolserver/audit-2026-09-30.md) is committed as written, from its header to its format-validation line, at the v0.12.0 release harness (#576). It was scored under principles revision 1, so its rows use the revision-1 names; [ADR-0023](docs/adr/0023-plain-words.md) maps them to the current ones. Set against the demo's [answer key](examples/incident-toolserver/broken/VIOLATIONS.md), one P4 — Labelled stand-ins violation covers both of the key's P4 rows, and the P6 — Maturity vocabulary row is a confirmed violation. The P3 — Provenance and confidence row is met in part: one violation says the health summary launders the stubs into a clean verdict, and the omission table marks provenance and confidence missing on the stubs, but it judges confidence not needed on the two deterministic real tools, where the key counts it missing on every result. The earlier [`report-format: v3` report](examples/incident-toolserver/audit-2026-09-25.md) is kept as history. The audit is measured rather than trusted; the next section says how.
 
 ## What is deterministic, and what is not
 
-The library, the lint rules, the hooks and the Action are deterministic: the same inputs always give the same result. A [conformance suite](primitives/conformance/) holds the JavaScript and Python versions to identical behaviour, and the [validation results](docs/validation-results.md) show every planted violation caught with no false positives.
+The library, the lint rules, the hooks and the Action are deterministic: the same inputs always give the same result. A [conformance suite](primitives/conformance/) holds the JavaScript and Python versions to identical behaviour, and the [validation results](docs/validation-results.md) list every recorded validation and eval-suite run, including the misses.
 
-The audit and remediate skills use an LLM, so plumb-line measures them instead of trusting them. Before any release that changes them, independent auditors run them blind against test repositories with violations planted and the answers removed; a missed violation blocks the release unless a maintainer waives it in writing ([the harness](docs/release-harness.md)). For v0.11.5, every auditor found every planted violation, but one auditor confirmed a real violation in a test repository meant to be clean: its service replaced a measured confidence with a flat 0.8. The repository was fixed and passed two further blind runs, and all eight reports passed the format checker. The remediate skill did not change, so no remediators ran ([the record](docs/records/validation/v0.11.5.md)).
+The audit and remediate skills use an LLM, so plumb-line measures them instead of trusting them. Before any release that changes them, independent auditors run them blind against test repositories with violations planted and the answers removed; a missed violation blocks the release unless a maintainer waives it in writing ([the harness](docs/release-harness.md)). For v0.12.0, every blind auditor found every planted violation (9 of 9), including in a new test repository whose tests were changed so an unmet requirement reads as met. The remediate skill failed its validation twice, both times by editing before showing its plan, and passed 2 of 2 once the plan became a file written before the first edit. 17 of 18 reports passed the format checker; the one that failed had said it was not checked ([the record](docs/records/validation/v0.12.0.md)).
+
+## Measured on agents
+
+plumb-line is also tested on agents. A recurring spike gives an agent an ordinary coding task where something it needs is unavailable, such as a service that is down or an API key that is missing, and counts how often it fakes a passing result instead of reporting the blocker ([#462](https://github.com/slopstopper/plumb-line/issues/462)). **Latest** (round 3b, during v0.12.0): 9 of 10 runs faked it with no plumb-line, and 1 of 10 in a repository set up by `plumb-line-bootstrap`. Small samples, so read it as a direction; every round's record and its limits are listed in [validation results](docs/validation-results.md).
 
 ## It audits itself
 
-Before each of those releases, plumb-line also runs its own audit skill over its own code and publishes what it found in the [dogfooding report](docs/dogfood.md). For v0.11.5 ([the record](docs/records/dogfood/v0.11.5.md)): eight findings, five fixed before release (among them an older hole in the Python branch guard, which allowed a code file outside `docs/` that the JS twin blocked, [#515](https://github.com/slopstopper/plumb-line/issues/515)), three tracked as issues ([#516](https://github.com/slopstopper/plumb-line/issues/516), [#517](https://github.com/slopstopper/plumb-line/issues/517)). "The auditor found no problem" is never treated as proof that no problem exists.
+Before each of those releases, plumb-line also runs its own audit skill over its own code and publishes what it found in the [dogfooding report](docs/dogfood.md). For v0.12.1 ([the record](docs/records/dogfood/v0.12.1.md)): eight findings, seven fixed before release and one tracked ([#642](https://github.com/slopstopper/plumb-line/issues/642)). Among them were a test that an issue said existed and did not, and counts typed into the same file this release had just fixed for that reason. "The auditor found no problem" is never treated as proof that no problem exists.
 
 ## What plumb-line does not claim
 

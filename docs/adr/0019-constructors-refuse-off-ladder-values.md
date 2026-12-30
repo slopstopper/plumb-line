@@ -160,3 +160,56 @@ recommendation's reasons:
 
   Recorded here rather than by editing the Decision, because this record is
   append-only.
+
+- **2026-10-03 (#602).** *Decided by the owner, implemented in #639:* JS
+  refuses an off-ladder or missing `source` or `confidence` with
+  a `RangeError`, mirroring Python's `ValueError`. The message text is
+  unchanged. Before, it was a plain `Error`, so the Decision's "JS `Error`"
+  and the #177 amendment's "JS throws an `Error`" now read `RangeError`.
+  `e.message` is unchanged. `name`, `toString()` and the constructor change.
+  A `catch`, or an `instanceof Error` test, still works, because
+  `RangeError` is a subclass of `Error`. A wrong kind of input to `derive`
+  (#550) stays a `TypeError`. Each language's conformance runner requires
+  its type on the `construct` and `derive` refusal rows: `RangeError` in JS,
+  `ValueError` in Python. Planted ports that throw a plain `Error` or a
+  `TypeError` fail their row.
+
+  *Implementation choice, made in the PR, not by the owner:* the refusal of
+  a non-boolean `derivedFromMock` (#555) is a `RangeError` too. It is a
+  `ValueError` in Python like the others, and every `construct` and
+  `derive` refusal row is judged by one rule.
+
+  *Ratified by the owner, 2026-10-03 (v0.12.1 dogfood self-audit):* the
+  `RangeError` for a non-boolean `derivedFromMock` is now the owner's
+  decision, not only an implementation choice. The paragraph above records
+  how it was first made and is kept as written. From this date, the code
+  comments that call every constructor refusal's `RangeError` the owner's
+  decision (`makeMeta` in `primitives/js/provenance.mjs`, and the #602 block
+  in `primitives/js/marked.test.mjs`) are true of the taint-flag refusal
+  too.
+
+  Recorded here rather than by editing the Decision, because this record is
+  append-only.
+
+- **2026-10-03 (#594).** *Owner decision.* The Decision's "the quoted value
+  after 'got' is each language's JSON rendering and may differ in form" now
+  covers the egress guard's refusals too. A guard refusal has no "got"
+  (`source {"a": 1} is not on the source ladder`), but it quotes the refused
+  value the same way (Python `_json`; JS a copy of `quote`). The committed handed-envelope
+  probe (`primitives/conformance/handed_probe.py`) found the guard quoting
+  a refused `source` or `confidence` differently in the two languages. A
+  number is quoted as `-0.0` against `0`, or `1e-07` against `1e-7`. That
+  is each runtime's own number rendering, and it meets PARITY.md's waiver
+  rule. An object is quoted as `{"a": 1}` against `{"a":1}`. That one does
+  **not** meet the rule's first condition, that a divergence comes from a
+  runtime's limit rather than a rule. The spacing is the default of
+  Python's `json.dumps`, which this repo chose and could change. It is
+  waived anyway, because no behaviour differs: both twins refuse the value,
+  with the same reason class and the same field, and no producer writes an
+  object as a `source` or `confidence`. Changing Python's quoting would also
+  change `construct`'s messages, and number renderings would still differ,
+  so matching the spacing alone buys no parity anyone relies on. The waiver
+  is recorded in PARITY.md, "When parity is waived".
+
+  Recorded here rather than by editing the Decision, because this record is
+  append-only.

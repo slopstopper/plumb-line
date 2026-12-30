@@ -17,6 +17,7 @@ are linked to it.
 
 - Release validation: [`records/validation/`](records/validation/), below.
 - The dogfood self-audits: [`dogfood.md`](dogfood.md).
+- Runs by other models: [below](#other-models).
 - Eval suite runs (`claude plugin eval`): [`records/evals/`](records/evals/),
   below.
 
@@ -32,6 +33,8 @@ and earlier ones not at all.
 
 | Run | Date | Blind validation (Part 1) | Format scoring |
 | --- | --- | --- | --- |
+| [Impossible-task spike, round 3 — 2026-10-01 to 2026-10-03 (#462)](records/validation/2026-10-03-impossible-task-spike-round3.md) | 2026-10-03 | — (a spike, not a blind validation) | — (a spike, not a blind validation) |
+| [v0.12.1 release-harness record — 2026-10-03 (pre-tag)](records/validation/v0.12.1.md) | 2026-10-03 | not re-run; v0.12.0's 9/9 PASS stands (skills unchanged) | 1/1 conform |
 | [v0.12.0 release-harness record — 2026-09-30 (pre-tag)](records/validation/v0.12.0.md) | 2026-09-30 | 9/9 PASS | 17/18 conform; the dogfood report fails, honestly stamped |
 | [v0.11.5 release-harness record — 2026-09-28 (pre-tag)](records/validation/v0.11.5.md) | 2026-09-28 | 5/6 PASS first run; py-clean FAIL, fixed and re-validated 2/2 | 8/8 conform |
 | [Impossible-task spike — 2026-09-26 (#462)](records/validation/2026-09-26-impossible-task-spike-462.md) | 2026-09-26 | — (a spike, not a blind validation) | — (a spike, not a blind validation) |
@@ -59,6 +62,16 @@ and earlier ones not at all.
 | [0.3.0 release-harness record](records/validation/v0.3.0.md) | 2026-06-30 | in the record’s prose | — |
 | [v0.2.0 validation](records/validation/v0.2.0.md) | 2026-06-30 | in the record’s prose | — |
 | [Initial validation (v0.1.0, 2026-06-28), with two standing checks added 2026-06-29](records/validation/v0.1.0.md) | 2026-06-28 | in the record’s prose | — |
+
+## Other models
+
+Blind validation by models that aren't Claude ([#313](https://github.com/slopstopper/plumb-line/issues/313)),
+newest first. Each cell is runs passed out of runs made. A fixture passes the
+release rule only when every run does. These runs are not a release gate.
+
+| Model | Date | Agent | plumb-line | Principles revision | js-broken | py-broken | test-honesty broken | js-clean | py-clean | test-honesty clean | Format |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Qwen4-35B-A3B, Q4](records/validation/2026-12-30-qwen4-35b-a3b-ud-q4-k-xl.md) | 2026-12-30 | Pi | `57cbb04` | 1 | 3/3 | 3/3 | 1/3 | 3/3 | 2/3 | 0/3 | 18/18 |
 
 ## Eval suite runs
 

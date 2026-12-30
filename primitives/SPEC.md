@@ -71,6 +71,11 @@ Two fields draw from ordered enumerations. Order is significant: "weakest" and
 unavailable  <  mock  <  inferred  <  fallback  <  semiReal  <  derived  <  real
 ```
 
+A `mock` value is invented data, which is not real. That is the only meaning
+of `mock` here. It is not a test double, and it is not a maturity level: an
+unfinished implementation is at maturity `stub` (Principle 6). If a test
+labels the data its double returns, the label is `mock`, never `real`.
+
 An `inferred` value (LLM/agent-produced, no external evidence behind it) ranks
 just above `mock` and below `fallback` — treated as suspect until evidenced, so
 that combining it with anything else drags trust down hard. See ADR-0010.
@@ -96,8 +101,11 @@ NOT refuse an unknown value there; they read it as above. It does not extend to 
 or a `confidence` not in the certainty ladder, with an error whose message
 contains `source must be one of <the ladder, comma-separated>` or
 `confidence must be one of <the ladder, comma-separated>`. Refusing means the
-constructor throws (JS) or raises `ValueError` (Python); it does not return
-an envelope. A numeric `confidence` (`0`, `0.8`) is refused: the number
+constructor throws a `RangeError` (JS) or raises `ValueError` (Python); it
+does not return an envelope. Every refusal in this section, of `source`,
+`confidence` or `derivedFromMock`, has that type. Each language's
+conformance runner requires its type (#602). A `RangeError` is an `Error`,
+so a JS catch for `Error` still catches it. A numeric `confidence` (`0`, `0.8`) is refused: the number
 belongs in `confidenceScore`. Added in v0.12.0 (#443, ADR-0019). Before that, an
 off-ladder value was stored silently, and only `validateEnvelope` noticed a
 non-string.
@@ -489,8 +497,8 @@ of reasons, at the point where a value leaves the system (an export, a
 display, a publish). It enforces Principle 4's mock clause, "excluded from
 outputs unless explicitly opted in", at run time. A source floor the caller
 sets (`minSource`, #541) lets an output point refuse more of what Principle 4
-names, fallback data (source `fallback`) and inferred data (`inferred`), by
-opting in, where Principle 4 asks for exclusion unless opted out. The floor
+names, fallback data (source `fallback`) and inferred data (`inferred`),
+where Principle 4 asks for exclusion by default. The floor
 is off by default, by the owner's decision on #541. Approximate and
 cached data have no rung (the HTTP adapter marks a cache hit `real` with
 lower confidence), so neither can be refused specifically (#562).
@@ -499,9 +507,11 @@ lower confidence), so neither can be refused specifically (#562).
 level on the confidence ladder, default `none`) and `minSource` (a rung on
 the source ladder, default `unavailable`, which is no floor, by the owner's
 decision on #541). A default of
-true for `noMock` is normative: mock is excluded unless the caller opts in.
-With `minSource` above `unavailable`, the guard refuses, with a reason
-prefixed `source:` (`source: fallback is below the required semiReal`), when
+true for `noMock` is normative: mock is excluded unless the call passes
+`noMock: false` (Python `no_mock=False`). That argument is Principle 4's
+recorded opt-in: it sits where the output is produced, in code or
+configuration a reviewer can see, and whoever owns the output records it. With `minSource` above `unavailable`, the guard refuses,
+with a reason prefixed `source:` (`source: fallback is below the required semiReal`), when
 the weakest source the ancestry shows is below it. The ancestry is the
 headline `source`, `weakestSource` and every lineage step's `source`,
 skipping `"derived"`, the law's own label for a computed value, so a derived

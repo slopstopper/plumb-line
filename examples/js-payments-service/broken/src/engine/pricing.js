@@ -6,7 +6,7 @@
 
 import { SUPPORTED_CURRENCIES } from "../data/rates.js";
 
-// VIOLATION P5: hardcoded prior — fee rate must come from injected config, not a constant.
+// VIOLATION P5: hardcoded assumption — fee rate must come from injected config, not a constant.
 const FEE = 0.029;
 
 /**

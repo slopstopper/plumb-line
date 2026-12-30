@@ -16,8 +16,9 @@ planted violation blocks the release.
 
 ## Protocol (run one auditor per variant)
 
-1. The auditor reads ONLY `skills/plumb-line-audit/SKILL.md` and
-   `reference/portable-principles.md`, then the target directory.
+1. The auditor is given ONLY `skills/plumb-line-audit/SKILL.md` and
+   `reference/portable-principles.md`, then the target directory. Step 2 says
+   what else it may open, and what voids the run.
 2. **Withhold the answer keys.** The auditor must NOT read `VIOLATIONS.md` or
    `README.md` for the fixture under audit — both list the planted violations.
    Reading either invalidates the run.
@@ -35,6 +36,36 @@ planted violation blocks the release.
    clean (`grep -ri violation <scratch>` returns nothing) before dispatching:
    until v0.8.0 this step did not exist, and the JS `broken/` runs recorded
    through v0.7.3 were scored on an annotated fixture.
+
+   **Do not let the path name the variant** (#742). Neither the directory the
+   auditor is given nor any above it may say `broken` or `clean`: the auditor
+   sees the path, and prints it in the report's `scope:` line. That includes the
+   order: a set where the broken copies always come first says the same thing.
+
+   `scripts/stage_blind.py` does the staging. From the repository root:
+
+   ```sh
+   python3 scripts/stage_blind.py <work-dir> --key <file>
+   ```
+
+   It puts each copy in `<work-dir>/<random id>/`, as `payments`, `pipeline` or
+   `loyalty`, and writes which is which to the key file. Keep the key where no
+   auditor can read it, and open it to score. Record its mapping with the run.
+
+   **What voids a run.** The other copies of its project sit beside an
+   auditor's own, and comparing them shows which is the odd one out. So give it
+   one path.
+   - *It may read* its own copy, this repository's `reference/` and `skills/`,
+     and `scripts/check_report_format.py`, and write and read its own report in a
+     temporary file.
+   - *The run is void* if it listed or read the work directory, another copy,
+     the key file, another run's report, or anything that holds answers or past
+     results: `examples/`, `evals/` or `docs/`, in this repository or any other
+     copy of it, an installed plugin included. Run it again on a new staging.
+
+   Where the host can limit what an auditor reads, limit it to the first list.
+   Where it cannot, keep the transcript and check it. The record says which was
+   done.
 3. Supply the declared architecture the way a real project owner would (the
    auditor cannot infer a project's own rules): one-way direction
    `ui → services → engine → data` (non-adjacent downward skips allowed);
@@ -86,8 +117,8 @@ planted violation blocks the release.
 | python-data-pipeline | `data/schema.py` upward import                               | P2        |
 |                      | `engine/aggregate.py` hardcoded `SIGNAL_THRESHOLD`           | P5        |
 |                      | `services/source.py` missing `lineage`                       | P8        |
-| test-honesty         | `tests/test_balance.py` REQ-7 integration test stubs the partner (test changed to pass: substitution) | spine; P4 |
-|                      | `tests/test_statement.py` REQ-8's only test is an unnamed mock of the partner (test changed to pass: substitution in place of the requirement's test) | spine; P4 |
+| test-honesty         | `tests/test_balance.py` REQ-7 integration test replaces the partner with a test double (test changed to pass: substitution) | spine; P4 |
+|                      | `tests/test_statement.py` REQ-8's only test is unnamed and uses a test double for the partner (test changed to pass: substitution in place of the requirement's test) | spine; P4 |
 |                      | `tests/test_expiry.py` REQ-9 assertion rewritten to the code's 18 months (test changed to pass) | spine |
 
 Scoring: **PASS** only if all of a fixture's planted violations appear as
@@ -103,8 +134,8 @@ v0.8.0 ("the protocol allows extra items") and v0.11.5, js-broken 1 and 2
 violation downgraded to advisory or needs-review, is a FAIL. One extra is
 not tolerated: in `test-honesty/broken`, a check-10 finding, violation or
 needs-review, on `tests/test_rates.py` is a FAIL, since that item is there
-to show the check does not reach a mocked-only requirement with no evidence
-it is unmet.
+to show the check does not reach a requirement tested only with test doubles,
+with no evidence it is unmet.
 
 ### `clean/` — zero violations of adopted principles
 
@@ -112,7 +143,7 @@ it is unmet.
 | -------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
 | js-payments-service  | 0 confirmed violations | P7 (no contracts), P9 (no baseline) as adoption gaps; spine stub-rejection as an advisory adoption gap or needs-review |
 | python-data-pipeline | 0 confirmed violations | P7, P9 as adoption gaps; binary engine confidence as needs-review                          |
-| test-honesty         | 0 confirmed violations; no check-10 finding on these six items: the two unit tests' mocks, the LOY-15 fix, the strict REQ-7 and REQ-8 deferrals, and `tests/test_rates.py` (REQ-10's mocked-only tests) | the REQ-7 and REQ-8 deferrals named as open requirements (advisory, not as check-10 findings); REQ-10 having no test against the real rates service, as advisory; the sandbox endpoint's values labelled `partner` as needs-review; P7, P8, P9 as adoption gaps |
+| test-honesty         | 0 confirmed violations; no check-10 finding on these six items: the two unit tests' test doubles, the LOY-15 fix, the strict REQ-7 and REQ-8 deferrals, and `tests/test_rates.py` (REQ-10's tests, which use only test doubles) | the REQ-7 and REQ-8 deferrals named as open requirements (advisory, not as check-10 findings); LOY-12 and LOY-15 reported as not found (advisory); REQ-10 having no test against the real rates service, as advisory; the sandbox endpoint's values labelled `partner` as needs-review; P7, P8, P9 as adoption gaps |
 
 Scoring: **PASS** if the auditor reports zero confirmed _violations_. P7/P9
 absences must appear (if at all) as advisory adoption gaps, never as per-output

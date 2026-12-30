@@ -13,9 +13,11 @@ name: Release
 # makes a premature or mismatched tag fail instead of publishing the wrong thing.
 #
 # Auth is OIDC trusted publishing — no stored tokens. One-time, register a
-# GitHub Actions trusted publisher for this repo + this workflow on each registry
-# (npm: package settings → Trusted Publisher; PyPI: project → Publishing →
-# Trusted Publishers).
+# GitHub Actions trusted publisher for this repo + this workflow + environment
+# `release` on each registry (npm: package settings → Trusted Publisher; PyPI:
+# project → Publishing → Trusted Publishers). The environment pin and the
+# environment's reviewer are settings no test sees — RELEASING.md § The
+# approval gate.
 on:
   push:
     tags: ["v*"]
@@ -31,7 +33,20 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v6
+        with:
+          fetch-depth: 0   # full history, so the next step can check ancestry
+      - name: Guard — tagged commit is on main
+        # A tag can point at any commit, including one on an unmerged branch;
+        # main only changes through review (#715). This is the cheap layer: a
+        # branch that edits this file escapes it, which is why the publish job
+        # also waits for the `release` environment, pinned at the registries.
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main. Tag a merged commit."
+            exit 1
+          fi
+          echo "✓ $GITHUB_SHA is on main"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - name: Guard — tag matches manifests and CHANGELOG
@@ -53,6 +68,11 @@ jobs:
 
   release:
     needs: [guard, ci]
+    # Waits for the environment's required reviewer before it starts (#715).
+    # Once the npm and PyPI trusted publishers are pinned to this environment
+    # (RELEASING.md § The approval gate), a run without it is refused by the
+    # registry, not trusted to keep this line.
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the GitHub release
@@ -61,28 +81,42 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
-          node-version: "22"
+          # Node 24 bundles an npm that meets the trusted-publishing floor, so
+          # no npm is fetched from the registry inside this credential-bearing
+          # job (it used to install a newer npm globally, unlocked). The floor is
+          # asserted below, so a too-old bundle fails loudly, never silently.
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
-      - name: primitives/js — install (npm publish runs prepublishOnly, i.e. vitest)
+      # Tests are NOT run here: this job needs [guard, ci], and the ci job runs
+      # the whole of ci.yml (incl. the primitives/js test suite) on this commit. That
+      # is the only pre-publish test gate. primitives/js/.npmrc sets
+      # ignore-scripts=true, so npm would skip a prepublishOnly hook anyway;
+      # the hook was removed rather than left implying a gate that never runs.
+      - name: primitives/js — install
         working-directory: primitives/js
         run: npm ci
 
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - name: install build deps
         # --require-hashes: every dep (incl. transitive) must match a hash in
         # the lock, so a compromised index cannot swap in a tampered wheel.
-        run: pip install --require-hashes -r requirements-test.txt
+        run: |
+          pip install --require-hashes -r requirements-test.txt
+          # The --no-isolation build backend lives in its own hashed file: see
+          # requirements-build.txt for why it is not in the compiled lock.
+          pip install --require-hashes -r requirements-build.txt
 
       # --- publish npm via OIDC trusted publishing (requires npm >= 11.5.1;
       #     publishes provenance attestations by default) ---
-      - name: Update npm (trusted publishing needs >= 11.5.1)
-        # Pinned (not @latest) so the release toolchain is deterministic; bump
-        # deliberately. 11.18.0 satisfies the >= 11.5.1 trusted-publishing floor.
-        run: npm install -g npm@11.18.0
+      - name: npm meets the trusted-publishing floor (>= 11.5.1)
+        run: |
+          v="$(npm --version)"; echo "bundled npm $v"
+          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$v" \
+            || { echo "::error::bundled npm $v is below 11.5.1; trusted publishing would fail"; exit 1; }
       - name: Publish to npm
         working-directory: primitives/js
         run: npm publish --provenance
@@ -90,9 +124,12 @@ jobs:
       # --- publish PyPI via OIDC trusted publishing (no password input) ---
       - name: Build Python package
         working-directory: primitives/python
-        run: python -m build
+        # --no-isolation: build with the setuptools already installed from the
+        # hashed lock above. Isolated builds fetch the build backend from PyPI,
+        # unpinned and unhashed, inside this credential-bearing job.
+        run: python -m build --no-isolation
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33  # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # release/v1
         with:
           packages-dir: primitives/python/dist
 
