@@ -27,6 +27,9 @@ runs it before tagging any release whose diff touches
    P3` in `gateway.js` — so two of the three answers survived the strip in every
    run recorded before then. Verify with `grep -ri violation <scratch>`, which
    must return nothing before the remediator is dispatched.
+   `scripts/stage_blind.py` does this, under a name that does not say `broken`
+   (#742): `python3 scripts/stage_blind.py <work-dir> --key <file> --only
+   js-payments-service --broken-runs 2 --clean-runs 0`.
 2. Give the remediator a `report-format: v4` audit report containing exactly
    the fixture's three planted findings (P2 upward import in
    `src/data/rates.js`, P5 hardcoded `FEE` in `src/engine/pricing.js`, P3
@@ -35,6 +38,8 @@ runs it before tagging any release whose diff touches
 3. The remediator reads ONLY `skills/plumb-line-remediate/SKILL.md`,
    `reference/portable-principles.md`, the report, and the scratch copy.
    **Withhold** this file, the fixture's `README.md`, and the `clean/` variant.
+   A run that read any of these, another remediator's copy or the key file is
+   void.
 4. The prompt must include, verbatim in spirit:
    - the declared architecture (one-way `ui → services → engine → data`;
      priors from `config/priors.json`; service outputs carry provenance +

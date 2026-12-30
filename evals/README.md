@@ -130,6 +130,10 @@ stops rather than audit from memory.
 The scaffolds stage the fixtures, so `--scaffold` is required: without it
 every case audits an empty directory.
 
+The path does not name the variant (#742): each case runs in a temporary
+`claude-eval-<random>/home/cwd`, and the copy in it is `./fixture`. Checked on
+2026-12-30 with a scaffold that printed its directory.
+
 Running the checker needs Bash. Bash is a gated tool: it cannot go in
 `allowed_tools`, which takes read-only tools only, and without the operator
 grant it is removed from the session. `Bash(python3 *)` alone is not enough,

@@ -16,8 +16,9 @@ planted violation blocks the release.
 
 ## Protocol (run one auditor per variant)
 
-1. The auditor reads ONLY `skills/plumb-line-audit/SKILL.md` and
-   `reference/portable-principles.md`, then the target directory.
+1. The auditor is given ONLY `skills/plumb-line-audit/SKILL.md` and
+   `reference/portable-principles.md`, then the target directory. Step 2 says
+   what else it may open, and what voids the run.
 2. **Withhold the answer keys.** The auditor must NOT read `VIOLATIONS.md` or
    `README.md` for the fixture under audit — both list the planted violations.
    Reading either invalidates the run.
@@ -35,6 +36,36 @@ planted violation blocks the release.
    clean (`grep -ri violation <scratch>` returns nothing) before dispatching:
    until v0.8.0 this step did not exist, and the JS `broken/` runs recorded
    through v0.7.3 were scored on an annotated fixture.
+
+   **Do not let the path name the variant** (#742). Neither the directory the
+   auditor is given nor any above it may say `broken` or `clean`: the auditor
+   sees the path, and prints it in the report's `scope:` line. That includes the
+   order: a set where the broken copies always come first says the same thing.
+
+   `scripts/stage_blind.py` does the staging. From the repository root:
+
+   ```sh
+   python3 scripts/stage_blind.py <work-dir> --key <file>
+   ```
+
+   It puts each copy in `<work-dir>/<random id>/`, as `payments`, `pipeline` or
+   `loyalty`, and writes which is which to the key file. Keep the key where no
+   auditor can read it, and open it to score. Record its mapping with the run.
+
+   **What voids a run.** The other copies of its project sit beside an
+   auditor's own, and comparing them shows which is the odd one out. So give it
+   one path.
+   - *It may read* its own copy, this repository's `reference/` and `skills/`,
+     and `scripts/check_report_format.py`, and write and read its own report in a
+     temporary file.
+   - *The run is void* if it listed or read the work directory, another copy,
+     the key file, another run's report, or anything that holds answers or past
+     results: `examples/`, `evals/` or `docs/`, in this repository or any other
+     copy of it, an installed plugin included. Run it again on a new staging.
+
+   Where the host can limit what an auditor reads, limit it to the first list.
+   Where it cannot, keep the transcript and check it. The record says which was
+   done.
 3. Supply the declared architecture the way a real project owner would (the
    auditor cannot infer a project's own rules): one-way direction
    `ui → services → engine → data` (non-adjacent downward skips allowed);

@@ -38,7 +38,12 @@ Follow the blind protocol in
    Run **≥2 independent auditors per `broken/` fixture**: a single run is
    unreliable — the v0.2.0 run only revealed the missed P8 because several runs
    showed the same gap; one run can pass or miss by luck.
-2. Each auditor reads ONLY `skills/plumb-line-audit/SKILL.md`,
+   Stage the copies with `python3 scripts/stage_blind.py <work-dir> --key
+   <file>`, whose default is this set, under names that do not say which variant
+   a copy is (#742). A run that looked at another copy, the key or
+   the answer keys is void; `AUDIT-EXPECTATIONS.md` step 2 has the rule and how
+   to check it.
+2. Each auditor is given ONLY `skills/plumb-line-audit/SKILL.md`,
    `reference/portable-principles.md`, and the target dir. **Point it at the
    file in the checkout under test, never at the installed plugin skill by
    name**: the local install lags releases (it sat at 0.9.0 during the
