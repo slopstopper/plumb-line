@@ -401,7 +401,9 @@ Version themes for the near-term releases, and the GitHub issues under each.
      four and v0.9.0 takes the Node floor (GH #233); 1.0 means that milestone
      cannot refill, via a gate that fails when a manifest claims support
      nothing tests.
-  6. **The deferral outbox is drained, not merely recorded.**
+  6. **The deferral outbox is drained, not merely recorded.** From the
+     2026-12-30 sweep, that includes the branch guard's differences on very new
+     Unicode characters (GH #642).
   7. **Report contracts stop moving** — consumers parse output without
      version-sniffing across majors.
   8. **A deprecation policy exists** (GH #237) — how anything leaves the public
