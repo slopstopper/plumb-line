@@ -14,3 +14,11 @@ def test_unit_convert_applies_the_days_rate(monkeypatch):
 def test_unit_convert_rounds_to_two_places(monkeypatch):
     monkeypatch.setattr(rates, "fetch_rate", lambda currency, day: 1.23456)
     assert rates.convert(10, "USD", DAY)["amount"] == 12.35
+
+
+def test_unit_convert_is_unavailable_without_a_rate(monkeypatch):
+    def no_rate(currency, day):
+        raise rates.RatesUnavailable("no answer")
+    monkeypatch.setattr(rates, "fetch_rate", no_rate)
+    assert rates.convert(10, "USD", DAY) == {
+        "status": "unavailable", "amount": None, "reason": "no answer"}
