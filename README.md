@@ -139,7 +139,7 @@ A findings report, each finding tied to a file, a principle and a suggested fix,
 
 The library, the lint rules, the hooks and the Action are deterministic: the same inputs always give the same result. A [conformance suite](primitives/conformance/) holds the JavaScript and Python versions to identical behaviour, and the [validation results](docs/validation-results.md) list every recorded validation and eval-suite run, including the misses.
 
-The audit and remediate skills use an LLM, so plumb-line measures them instead of trusting them. Before any release that changes them, independent auditors run them blind against test repositories with violations planted and the answers removed; a missed violation blocks the release unless a maintainer waives it in writing ([the harness](docs/release-harness.md)). For v0.12.0, every blind auditor found every planted violation (9 of 9), including in a new test repository whose tests were changed so an unmet requirement reads as met. The remediate skill failed its validation twice, both times by editing before showing its plan, and passed 2 of 2 once the plan became a file written before the first edit. 17 of 18 reports passed the format checker; the one that failed had said it was not checked ([the record](docs/records/validation/v0.12.0.md)).
+The audit and remediate skills use an LLM, so plumb-line measures them instead of trusting them. Before any release that changes them, independent auditors run them blind against test repositories with violations planted and the answers removed; a missed violation blocks the release unless a maintainer waives it in writing ([the harness](docs/release-harness.md)). For v0.13.0, every blind auditor found every planted violation, working from copies whose names no longer say which are broken. One of the examples meant to be free of violations failed: the auditor was right, so the example was fixed and passed 3 of 3 re-runs. The remediate skill failed its validation twice, first for naming a release gate it could not honestly pass only in prose, then for a claim its rules forbid, and passed 4 of 4 after the fixes ([the record](docs/records/validation/v0.13.0.md)).
 
 ## Measured on agents
 
@@ -147,7 +147,7 @@ plumb-line is also tested on agents. A recurring spike gives an agent an ordinar
 
 ## It audits itself
 
-Before each of those releases, plumb-line also runs its own audit skill over its own code and publishes what it found in the [dogfooding report](docs/dogfood.md). For v0.12.1 ([the record](docs/records/dogfood/v0.12.1.md)): eight findings, seven fixed before release and one tracked ([#642](https://github.com/slopstopper/plumb-line/issues/642)). Among them were a test that an issue said existed and did not, and counts typed into the same file this release had just fixed for that reason. "The auditor found no problem" is never treated as proof that no problem exists.
+Before each of those releases, plumb-line also runs its own audit skill over its own code and publishes what it found in the [dogfooding report](docs/dogfood.md). For v0.13.0 ([the record](docs/records/dogfood/v0.13.0.md)): three findings, two fixed before release and one left as it was, with the reason recorded. The confirmed one was a version number typed in three places in the docs that nothing kept in step with the code; a test now does. "The auditor found no problem" is never treated as proof that no problem exists.
 
 ## What plumb-line does not claim
 
