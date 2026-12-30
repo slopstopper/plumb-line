@@ -514,3 +514,13 @@ def test_th_clean_pairs_the_req8_deferral_with_its_observable_failure():
     clean = read(TH, "clean/tests/test_statement.py")
     assert "unavailable" in clean and "delenv" in clean
     assert "alongside" not in clean, "a comment must not hand the auditor the verdict"
+
+
+def test_every_scripts_test_file_is_named_in_ci():
+    # ci.yml lists the scripts/ suites by name, so a file left off the list
+    # never runs there, and nothing says so. test_breadth_routing.py was one.
+    root = EXAMPLES.parent
+    ci = read(root, ".github/workflows/ci.yml")
+    missing = [p.name for p in sorted((root / "scripts").glob("test_*.py"))
+               if not re.search(rf"^\s*(?!#).*pytest.*\bscripts/{re.escape(p.name)}(\s|$)", ci, re.M)]
+    assert not missing, f"scripts/ test files CI never runs: {missing}"
