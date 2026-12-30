@@ -51,17 +51,22 @@ stdin/exit-code CLIs, see `adapters/adapter-contract.md`).
 To show a given agent can actually execute the method — rather than assert
 it — run the blind-validation protocol this repo scores Claude against:
 
-1. Stage the fixtures with the scaffold scripts in `evals/audit-*/scaffold.sh`
-   (they copy `examples/` fixtures and strip the answer keys; each verifies
-   its own strip). **Run each scaffold from a scratch directory OUTSIDE the
-   repository** — the scripts stage to `./fixture` relative to where you run
-   them, and a fixture staged inside the repo leaves the agent one relative
-   path away from `examples/`' answer keys, silently inflating a pass.
-   Confirm the staged tree has no path back into the repository.
+1. Stage the fixtures with
+   `python3 scripts/stage_blind.py <work-dir> --key <file>`. It copies the
+   `examples/` fixtures, strips the answer keys and gives each copy a neutral
+   name, so the path does not say whether there is anything to find. **The work
+   directory must be outside the repository**, and the script refuses one that
+   is not: a fixture staged inside leaves the agent one relative path away from
+   `examples/`' answer keys, silently inflating a pass. Keep the key file where
+   the agent cannot read it. A run that looked at another copy or the answer keys
+   is void: [`AUDIT-EXPECTATIONS.md`](../examples/AUDIT-EXPECTATIONS.md) step 2
+   has the rule and how to check it.
 2. Give the agent only: the two required-reading files above, the staged
-   fixture, and the declared-architecture paragraph from the matching
-   [`evals/audit-*/prompt.md`](../evals/) — it carries the architecture
-   verbatim and no answer key. **Withhold
+   copy, and the declaration for its project from `AUDIT-EXPECTATIONS.md`
+   step 3, pasted as text. The `payments` and `pipeline` one is also in
+   [`evals/audit-py-clean/prompt.md`](../evals/audit-py-clean/prompt.md), the
+   same in all four cases; do not give the agent that file or its path, which
+   names a variant. **Withhold
    [`examples/AUDIT-EXPECTATIONS.md`](../examples/AUDIT-EXPECTATIONS.md)
    from the agent** — it contains the expected findings; you read it only
    when scoring.

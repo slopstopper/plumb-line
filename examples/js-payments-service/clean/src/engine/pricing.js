@@ -1,6 +1,6 @@
 /**
  * engine/pricing.js
- * Pure pricing calculations. Reads priors from injected config — no hardcoded weights.
+ * Pure pricing calculations.
  * Layer: engine. Allowed imports: data only.
  */
 

@@ -44,6 +44,6 @@ def build_report(records, config):
         "provenance": result["provenance"],
         "confidence": result["confidence"],
         # Propagate the priors version as a structured key, not only inside
-        # display_text — mirrors the JS clean fixture (ui/checkout.js).
+        # display_text, so a caller can read it without parsing the text.
         "weights_version": result["weights_version"],
     }

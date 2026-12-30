@@ -1,7 +1,6 @@
 /**
  * services/gateway.js
  * Fetch/persist boundary — simulates submitting a payment to an external gateway.
- * Returns values WITH provenance and confidence fields. Never launders mock data.
  * Layer: services. Allowed imports: engine, data.
  */
 
@@ -22,8 +21,7 @@ import { calculateTotal } from "../engine/pricing.js";
 
 /**
  * Submit a payment request. This implementation is a stub (no real network call).
- * The response explicitly labels its amount as simulated and carries confidence < 1.
- * It is returned only while config.allowSimulatedOutput is true, the opt-in recorded
+ * The response is returned only while config.allowSimulatedOutput is true, the opt-in recorded
  * in config/priors.json; otherwise the simulated charge is refused.
  *
  * @param {number} subtotal
@@ -40,14 +38,11 @@ export function submitPayment(subtotal, currency, config) {
   const priced = calculateTotal(subtotal, currency, config);
 
   // In a real implementation this would make a network call.
-  // We return the locally-calculated total as a stub, and mark it clearly.
+  // We return the locally-calculated total as a stub.
   const transactionId = `stub-${Date.now()}`;
 
-  // Lineage: the inputs needed to reproduce this charge — source identity,
-  // record count, the priced fields it derives from, and the priors version.
-  // A provenance string + weightsVersion alone don't satisfy this (they say
-  // *which config*, not *how to reproduce*); the services layer is the declared
-  // lineage-bearing output, so it records the full set.
+  // The inputs needed to reproduce this charge: source identity, record count,
+  // the priced fields it derives from, and the priors version.
   const lineage = {
     source: "engine/pricing.calculateTotal",
     recordCount: 1,

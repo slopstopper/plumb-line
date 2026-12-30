@@ -1,6 +1,6 @@
 /**
  * data/rates.js
- * Static currency-to-symbol mappings. Pure data — imports nothing upward.
+ * Static currency-to-symbol mappings.
  * Layer: data (bottom). Allowed imports: none.
  */
 

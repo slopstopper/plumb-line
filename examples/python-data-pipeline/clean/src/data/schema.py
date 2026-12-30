@@ -1,7 +1,7 @@
 """
 data/schema.py
-Static field type mappings. Pure data — imports nothing upward.
-Layer: data (bottom). Allowed imports: none.
+Static field type mappings.
+Layer: data (bottom).
 """
 
 # Maps field names to their expected Python types for validation.
