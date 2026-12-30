@@ -62,8 +62,8 @@ too, before the first edit. Name each principle inline in the plan
 
 Repeat the same plan table in your final message, below the record, headed "Fix
 plan". Give the plan file's path as exactly this line, with nothing added:
-`Plan file: <path>`. Do not say when or how the plan was written, even if it is
-true: the order of your tool calls shows it, and a claim cannot.
+`Plan file: <path>`. Make no claim about when the plan was printed or written,
+even a true one: the order of your tool calls shows it, and a claim cannot.
 The repeat is checked with the record (see "The message is the text the
 checker passed", below).
 
