@@ -161,6 +161,16 @@ def test_import_linter_tested_version_matches_the_ci_pin():
     assert pins == [f"import-linter=={A.IMPORT_LINTER_TESTED}"]
 
 
+def test_action_md_names_the_tested_import_linter_version():
+    """The install hints and the prose in ACTION.md are typed by hand, so a bump
+    left them a version behind (found by the v0.13.0 release check)."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    with open(os.path.join(root, "ACTION.md"), encoding="utf-8") as fh:
+        text = " ".join(fh.read().split())
+    named = re.findall(r"import-linter(?:==| version \(`)(\d[\d.]*\d)", text)
+    assert named == [A.IMPORT_LINTER_TESTED] * 3
+
+
 def test_parse_import_linter_kept_report_is_empty():
     assert A.parse_import_linter(_fx("import-linter-kept.txt"), root="/repo", root_package="src") == []
 
