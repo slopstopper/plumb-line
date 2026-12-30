@@ -1,6 +1,6 @@
 """
 services/source.py
-Fetch/persist boundary — loads raw records from a data source.
+Fetch/persist boundary. A stub for now: it returns the fixed records below.
 Layer: services. Allowed imports: engine, data.
 """
 
@@ -16,7 +16,7 @@ _STUB_RECORDS = [
 
 def load_and_aggregate(config):
     """
-    Load records from the data source and return an aggregated result.
+    Return an aggregated result over the stub records.
 
     The records are simulated, so the result is returned only while the config
     records the opt-in, allow_simulated_output.
@@ -31,7 +31,7 @@ def load_and_aggregate(config):
     Returns:
         dict with keys:
             result          - float or None
-            signal_detected - bool
+            signal_detected - bool, or None when there was nothing to judge
             mean            - float or None
             provenance      - str
             confidence      - float 0–1
@@ -49,7 +49,9 @@ def load_and_aggregate(config):
         "signal_detected": aggregated["signal_detected"],
         "mean": aggregated["mean"],
         "provenance": f"stub source: {aggregated['provenance']}",
-        "confidence": config["stub_confidence"],
+        # The engine's confidence, capped by the injected trust level for stub
+        # data: simulated input can lower confidence but not raise it.
+        "confidence": min(aggregated["confidence"], config["stub_confidence"]),
         "data_status": "simulated",
         "weights_version": aggregated["weights_version"],
     }

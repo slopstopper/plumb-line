@@ -39,9 +39,10 @@ ui → services → engine → data
 - **One-way imports:** each layer only imports from the layer below it. `data` imports nothing.
 - **Provenance + confidence on outputs:** every output dict carries `provenance` (a string describing how the value was derived) and `confidence` (a 0–1 score). Stub data is labelled as simulated, not laundered as clean truth.
 - **A stand-in reaches an output only on a recorded opt-in:** in both variants the records are stub data, so the labelled result is returned only while `allow_simulated_output` is `true` in `config/priors.toml`; without it the result is refused. (`broken/` does not import as shipped: its planted upward import is circular, so the test that shows this stands in for the ui module.)
-- **Priors are injected config, not hardcoded constants:** the signal threshold lives in `config/priors.toml` and is passed into the engine — never declared as a constant inside a function or module body.
+- **Priors are injected config, not hardcoded constants:** the signal threshold (like the record count for full confidence) lives in `config/priors.toml` and is passed into the engine — never declared as a constant inside a function or module body.
 - **Lineage is recorded:** the service layer records the inputs used to produce a result (source name, record count, field names, config version) so any output can be traced back to the conditions that produced it.
-- **Null results are expressible:** when no signal is detected (mean below threshold), the engine returns `result: None` and `signal_detected: False`. A null outcome is a valid, first-class result — not a failure.
+- **Null results are expressible:** when no signal is detected (mean below threshold), the engine returns `result: None` and `signal_detected: False`. A null outcome is a valid, first-class result — not a failure. With no usable records there is nothing to judge, so `signal_detected` is `None` and the report says "Inconclusive".
+- **Confidence follows the evidence:** the engine's confidence is the share of `full_confidence_records` (a prior in `config/priors.toml`) that it had to work with, whether or not it found a signal. It does not repeat the decision.
 
 ---
 

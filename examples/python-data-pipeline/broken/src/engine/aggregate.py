@@ -15,21 +15,23 @@ def aggregate_records(records, config):
 
     Args:
         records: list of dicts, each with fields matching schema.FIELD_TYPES
-        config:  dict with 'version' (str) and 'signal_threshold' (float)
+        config:  dict with 'version' (str), 'signal_threshold' (float)
+                 and 'full_confidence_records' (int)
 
     Returns:
         dict with keys:
             mean            - float or None
-            signal_detected - bool
+            signal_detected - bool, or None when there was nothing to judge
             result          - mean if signal detected, else None
             provenance      - str describing how the result was derived
-            confidence      - float 0–1
+            confidence      - float 0–1: how much evidence there was, whichever
+                              way the result went
             weights_version - str
     """
     if not records:
         return {
             "mean": None,
-            "signal_detected": False,
+            "signal_detected": None,
             "result": None,
             "provenance": "no records provided",
             "confidence": 0.0,
@@ -42,7 +44,7 @@ def aggregate_records(records, config):
     if not values:
         return {
             "mean": None,
-            "signal_detected": False,
+            "signal_detected": None,
             "result": None,
             "provenance": f"no values found for field '{field}'",
             "confidence": 0.0,
@@ -58,10 +60,10 @@ def aggregate_records(records, config):
         "signal_detected": signal_detected,
         "result": mean if signal_detected else None,
         "provenance": (
-            f"mean({field}) over {len(values)} records = {mean:.4f}; "
+            f"mean({field}) over {len(values)} of {len(records)} records = {mean:.4f}; "
             f"threshold={threshold}; "
             f"signal={'detected' if signal_detected else 'not detected'}"
         ),
-        "confidence": 1.0 if signal_detected else 0.0,
+        "confidence": min(1.0, len(values) / config["full_confidence_records"]),
         "weights_version": config["version"],
     }

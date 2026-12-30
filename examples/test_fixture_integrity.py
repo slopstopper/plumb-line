@@ -158,6 +158,64 @@ def test_py_service_returns_simulated_data_only_with_the_recorded_opt_in(tree):
         assert result.returncode != 0 and "allow_simulated_output" in result.stderr, refused
 
 
+# --- the engine's confidence and its "nothing to judge" result ----------------
+# The v0.13.0 release check: 5 of 6 blind audits of the clean pipeline flagged a
+# confidence that only repeated the decision (1.0 or 0.0). Both variants share
+# the fix, so the difference between them stays the planted three.
+
+_PY_ENGINE = """
+import json, sys, types
+if sys.argv[3] == "broken":
+    ui = types.ModuleType("src.ui.report")   # the planted circular import, as above
+    ui.build_report = None
+    sys.modules["src.ui.report"] = ui
+from src.engine.aggregate import aggregate_records
+records, config = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+out = {"engine": aggregate_records(records, config)}
+if sys.argv[3] == "clean":
+    from src.ui.report import build_report
+    out["ui"] = build_report(records, config)
+print(json.dumps(out))
+"""
+
+
+def _engine(tree, values, **changes):
+    import json
+    config = {**tomllib.loads(read(PY, tree, "config/priors.toml")), **changes}
+    records = [{"id": str(i)} if v is None else {"id": str(i), "value": v} for i, v in enumerate(values)]
+    out = subprocess.run([sys.executable, "-B", "-c", _PY_ENGINE, json.dumps(records), json.dumps(config), tree],
+                         cwd=PY / tree, capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+@pytest.mark.parametrize("tree", ["clean", "broken"])
+def test_py_confidence_follows_the_evidence_not_the_decision(tree):
+    def confidence(values, **changes):
+        return _engine(tree, values, **changes)["engine"]["confidence"]
+    assert confidence([0.9] * 3) == confidence([0.1] * 3) == pytest.approx(0.3)
+    assert confidence([0.9] * 10) == confidence([0.9] * 25) == 1.0
+    assert confidence([0.9] * 3, full_confidence_records=4) == pytest.approx(0.75)  # read from config
+
+
+@pytest.mark.parametrize("tree", ["clean", "broken"])
+def test_py_no_usable_records_is_not_reported_as_no_signal(tree):
+    for nothing in ([], [None, None]):
+        engine = _engine(tree, nothing)["engine"]
+        assert engine["signal_detected"] is None and engine["confidence"] == 0.0, nothing
+    assert _engine(tree, [0.1])["engine"]["signal_detected"] is False
+
+
+def test_py_clean_report_says_inconclusive_when_there_was_nothing_to_judge():
+    assert "Inconclusive" in _engine("clean", [])["ui"]["display_text"]
+    assert "No signal detected" in _engine("clean", [0.1])["ui"]["display_text"]
+
+
+@pytest.mark.parametrize("tree", ["clean", "broken"])
+def test_py_provenance_says_how_many_records_were_left_out(tree):
+    assert "2 of 3 records" in _engine(tree, [0.9, None, 0.9])["engine"]["provenance"]
+
+
 # --- answer keys name the finding class (ADR-0023, section 5) ------------------
 
 

@@ -15,12 +15,13 @@ def build_report(records, config):
 
     Args:
         records: list of record dicts
-        config:  dict with 'version' and 'signal_threshold'
+        config:  dict with 'version', 'signal_threshold' and
+                 'full_confidence_records'
 
     Returns:
         dict with keys:
             display_text    - str formatted for human display
-            signal_detected - bool
+            signal_detected - bool, or None when there was nothing to judge
             provenance      - str, passed through from engine for diagnostics
             confidence      - float, passed through from engine
     """
@@ -28,6 +29,8 @@ def build_report(records, config):
 
     if result["signal_detected"]:
         summary = f"Signal detected. Mean value: {result['mean']:.4f}"
+    elif result["signal_detected"] is None:
+        summary = "Inconclusive: no usable records"
     else:
         summary = "No signal detected. Result: None"
 
