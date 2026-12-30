@@ -1,11 +1,13 @@
 // instrumented/toolserver.mjs — the same server, same tools, same report, with
-// one change: every tool result is marked with its honest source at the moment
-// it is produced. The stubs still return success-shaped payloads — labelling
-// them does not mean deleting them — but the report derived from them can no
-// longer forget what it was built from. Run: node instrumented/toolserver.mjs
+// two changes. Every tool result is marked with its honest source at the moment
+// it is produced: the stubs still return success-shaped payloads, since labelling
+// them does not mean deleting them, but the report derived from them can no
+// longer forget what it was built from. And the report passes through guard,
+// which refuses it unless the output opts in to mock data.
+// Run: node instrumented/toolserver.mjs
 
 import { createHash } from "node:crypto";
-import { mark, derive, metaOf, auditMeta } from "../../../primitives/js/index.mjs";
+import { mark, derive, metaOf, auditMeta, guard } from "../../../primitives/js/index.mjs";
 
 // --- two real tools, results marked as real ---------------------------------
 
@@ -74,7 +76,11 @@ for (const r of results) {
   console.log(`  ${r.value.tool.padEnd(18)} ${r.value.success ? "success" : "FAILED"}  [source: ${r.source}]`);
 }
 
-const { health, succeeded, total } = report.value;
+// The opt-in. Three stubs feed this report, and guard refuses a report built on
+// mock data unless the output allows it here. This demo allows it, because
+// showing a report that rests on stubs is its purpose. A real server would
+// leave noMock on, and report the three tools as unavailable.
+const { health, succeeded, total } = guard(report, { noMock: false }).value;
 console.log(`system health: ${health} (${succeeded}/${total} tools succeeded)`);
 
 // The report's envelope answers the question the incident's hand-audits fought
@@ -95,4 +101,14 @@ console.log("");
 console.log('attempted launder (derive with source: "real"):');
 for (const issue of auditMeta(metaOf(laundered))) {
   console.log(`  ${issue}`);
+}
+
+// Without the opt-in, the same report does not get out.
+console.log("");
+console.log("same report without the opt-in:");
+try {
+  guard(report);
+  console.log("  allowed");
+} catch (refusal) {
+  console.log(`  ${refusal.message}`);
 }

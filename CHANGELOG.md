@@ -34,6 +34,13 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   on the user's yes. The `js-payments-service/clean` example and both
   `python-data-pipeline` variants now record theirs in `config/` and refuse
   the simulated result without it.
+- **The toolserver demo records its opt-in**
+  ([#750](https://github.com/slopstopper/plumb-line/issues/750)). The
+  instrumented variant labelled its stubs but printed a report built on them with
+  no opt-in, which P4 does not allow. It now passes the report through `guard`
+  with `noMock: false` and its reason, and prints the refusal it would get
+  without that. Tests run the script with the opt-in removed, and check the
+  transcripts in the README and the postmortem against the real output.
 - **Blind validation no longer tells the auditor which copy is broken**
   ([#742](https://github.com/slopstopper/plumb-line/issues/742),
   [#741](https://github.com/slopstopper/plumb-line/issues/741)). The v0.12.0

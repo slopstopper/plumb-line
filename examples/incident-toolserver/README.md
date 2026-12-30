@@ -19,7 +19,7 @@ project appears here; the tools below are synthetic.
 ## The demo
 
 Two variants of a five-tool server where three tools are stubs. Same tools,
-same aggregation, one difference.
+same aggregation; only the second labels its values.
 
 **Broken** — no provenance. The report is green and says nothing else:
 
@@ -37,9 +37,16 @@ node instrumented/toolserver.mjs
 The instrumented report still says `operational (5/5 tools succeeded)` — the
 stubs did return success — but its envelope carries `derivedFromMock: true`,
 `weakestSource: mock`, and the mock fraction as a computed property of lineage
-(`3/5`), not a forensic estimate. The final section attempts the escape hatch
+(`3/5`), not a forensic estimate. The script then attempts the escape hatch
 (re-deriving the report with `source: "real"`): `auditMeta` flags it as
 laundering, because taint cannot be overridden away.
+
+The stubs reach the health line only because the script opts in where it prints
+the report, with `guard(report, { noMock: false })` and a comment saying why. The
+last lines show the same report without that opt-in: `guard` refuses it. This demo
+opts in because a report resting on stubs is what it is about. **Don't copy that
+into a real server**: leave the guard's default on, and report the stubbed tools as
+unavailable.
 
 ## The review-time half
 
@@ -52,8 +59,8 @@ enforced while the code runs.
 
 ## Scope
 
-A minimal shape-demonstrator (~50 and ~100 lines): no real server, no network,
+A minimal shape-demonstrator (~50 and ~115 lines): no real server, no network,
 no dependencies beyond the Node standard library and the in-repo primitive.
 The integrity test (`test_toolserver_demo.py`) runs both scripts and locks the behavioral
 markers — broken stays silent about mocks, instrumented confesses, the launder
-attempt is flagged.
+attempt is flagged, and the report is refused without its opt-in.
