@@ -19,6 +19,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
+
 EXAMPLES = Path(__file__).resolve().parent
 JS = EXAMPLES / "js-payments-service"
 PY = EXAMPLES / "python-data-pipeline"
@@ -117,33 +119,42 @@ def test_py_p8_lineage_present_in_clean_absent_in_broken():
 
 # --- the stand-in opt-in (P4, revision 2) -------------------------------------
 # Both clean services return labelled stub data, so each records its opt-in in
-# config, and refuses the output without it. The JS half is behavioural too, in
+# config, and refuses the output without it. The broken Python service returns
+# labelled stub data too, so it does the same: a missing opt-in would be a
+# violation its answer key does not list. The JS half is behavioural too, in
 # test_js_fixture_loads.py, where CI fails on a skip for want of node.
 
 _PY_CALL = """
-import json, sys
+import json, sys, types
+if sys.argv[2] == "broken":
+    # The planted P2 (data imports ui) makes a circular import; stand in for the
+    # ui module so the service itself runs.
+    ui = types.ModuleType("src.ui.report")
+    ui.build_report = None
+    sys.modules["src.ui.report"] = ui
 from src.services.source import load_and_aggregate
 print(json.dumps(load_and_aggregate(json.loads(sys.argv[1]))))
 """
 
 
-def _run_py_clean(config):
+def _run_py_service(tree, config):
     import json
-    return subprocess.run([sys.executable, "-B", "-c", _PY_CALL, json.dumps(config)],
-                          cwd=PY / "clean", capture_output=True, text=True, timeout=60)
+    return subprocess.run([sys.executable, "-B", "-c", _PY_CALL, json.dumps(config), tree],
+                          cwd=PY / tree, capture_output=True, text=True, timeout=60)
 
 
-def test_py_clean_returns_simulated_data_only_with_the_recorded_opt_in():
+@pytest.mark.parametrize("tree", ["clean", "broken"])
+def test_py_service_returns_simulated_data_only_with_the_recorded_opt_in(tree):
     import json
-    config = tomllib.loads(read(PY, "clean/config/priors.toml"))
+    config = tomllib.loads(read(PY, tree, "config/priors.toml"))
     assert config["allow_simulated_output"] is True
-    allowed = _run_py_clean(config)
+    allowed = _run_py_service(tree, config)
     assert allowed.returncode == 0, allowed.stderr
     assert json.loads(allowed.stdout)["data_status"] == "simulated"   # opted in, still labelled
     without = {k: v for k, v in config.items() if k != "allow_simulated_output"}
     for refused in (without, {**config, "allow_simulated_output": False},
                     {**config, "allow_simulated_output": "false"}):
-        result = _run_py_clean(refused)
+        result = _run_py_service(tree, refused)
         assert result.returncode != 0 and "allow_simulated_output" in result.stderr, refused
 
 

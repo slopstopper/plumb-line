@@ -744,7 +744,11 @@ def test_remediate_never_adds_an_opt_in_without_a_yes():
     never = " ".join(text[text.index("Concretely, never:"):text.index("When the only change that would satisfy")].split())
     assert "add an opt-in that lets a stand-in stay in an output, unless the user says yes to it" in never
     assert "`applied-judgment`, and the opt-in says on whose instruction" in never
-    assert "With nobody to ask, the stand-in is labelled and kept out of the output" in never
+    # With nobody there it must not fight the conservative default (label at the
+    # floor), which the release harness scores: label, no opt-in, hand it back.
+    assert "With nobody to ask, label the stand-in at the floor (the conservative default, above), " \
+        "add no opt-in, and record the missing opt-in as `blocked`" in never
+    assert "kept out of the output" not in never
 
 
 @pytest.mark.parametrize("parts", [("reference", "portable-principles.md"), ("primitives", "SPEC.md")])

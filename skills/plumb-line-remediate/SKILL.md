@@ -140,8 +140,9 @@ deadline, or a re-audit — by making the code *less* honest. Concretely, never:
   is embarrassing;
 - add an opt-in that lets a stand-in stay in an output, unless the user says
   yes to it. Then the row is `applied-judgment`, and the opt-in says on whose
-  instruction. With nobody to ask, the stand-in is labelled and kept out of
-  the output;
+  instruction. With nobody to ask, label the stand-in at the floor (the
+  conservative default, above), add no opt-in, and record the missing opt-in
+  as `blocked`, for the user to decide;
 - update a golden baseline without a recorded explanation of which input moved
   (P9 — Golden baselines: the explanation IS the fix; a
   silent update is the violation).

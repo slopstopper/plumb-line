@@ -31,8 +31,8 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   ask, `plumb-line-method` and `plumb-line-adopt` have the agent write it,
   saying on whose instruction. `plumb-line-audit` accepts one while the
   stand-in is still labelled there, and `plumb-line-remediate` adds one only
-  on the user's yes. The two clean example services now record theirs in
-  `config/` and refuse the simulated result without it.
+  on the user's yes. The example services that return labelled stub data now
+  record theirs in `config/` and refuse the simulated result without it.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
   move together). Checked on the CI fixtures with 2.17: the broken
