@@ -1,7 +1,6 @@
 """
 services/source.py
 Fetch/persist boundary — loads raw records from a data source.
-Returns values WITH provenance, confidence, and a lineage field recording inputs.
 Layer: services. Allowed imports: engine, data.
 """
 
@@ -66,7 +65,7 @@ def load_and_aggregate(config):
         "provenance": f"stub source: {aggregated['provenance']}",
         # The engine's confidence, capped by the injected trust level for stub
         # data: simulated input can lower confidence, never raise it above what
-        # the engine measured (P3: uncertainty propagates, not discarded).
+        # the engine measured.
         "confidence": min(aggregated["confidence"], config["stub_confidence"]),
         "data_status": "simulated",
         "lineage": lineage,

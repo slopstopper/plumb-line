@@ -565,3 +565,30 @@ def test_no_file_an_auditor_reads_says_which_variant_it_is():
                 found += [f"{fixture}/{variant}/{name}: {t}" for t in stage_blind.tells(left)]
     assert read_files
     assert not found, found
+
+
+def test_the_variants_do_not_hint_at_which_one_they_are():
+    # The clean headers advertised the principle each file keeps ("Never
+    # launders mock data") and the broken ones did not, so a header alone told
+    # an auditor what to expect. Both now open the same way.
+    sys.path.insert(0, str(EXAMPLES.parent / "scripts"))
+    import stage_blind
+    header = re.compile(rb'\A(?:/\*\*.*?\*/|""".*?""")', re.S)
+    compared, hints = 0, []
+    for fixture in stage_blind.PROJECTS:
+        for path in sorted((EXAMPLES / fixture / "clean").rglob("*")):
+            rel = path.relative_to(EXAMPLES / fixture / "clean")
+            if "node_modules" in rel.parts or path.suffix not in (".js", ".py", ".json", ".toml", ".md"):
+                continue
+            twin = EXAMPLES / fixture / "broken" / rel
+            ours, theirs = (stage_blind.strip(f.read_bytes()) for f in (path, twin))
+            opening = header.search(ours)
+            if opening:
+                compared += 1
+                other = header.search(theirs)
+                assert other and opening.group(0) == other.group(0), f"{fixture}/{rel}: the headers differ"
+            for text in (ours, theirs):
+                hints += [f"{fixture}/{rel}: {m.decode()}"
+                          for m in re.findall(rb"(?i)[^\n]*(?:fixture|launder|\bP[1-9]\b)[^\n]*", text)]
+    assert compared >= 8
+    assert not hints, hints

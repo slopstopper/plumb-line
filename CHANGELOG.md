@@ -43,8 +43,10 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   order and writes which is which to a separate file. The protocols use it, and
   void a run that looked at another copy, since comparing them shows which is
   which. A test fails if a file an auditor reads contains the word
-  "clean" or "broken". The v0.12.0 record says its
-  runs were not blind in this way.
+  "clean" or "broken". The clean examples' comments no longer advertise the
+  principle they keep, and the JS example's package name drops `-fixture`, so
+  results on these examples are not strictly comparable with earlier ones. The
+  v0.12.0 record says its runs were not blind in this way.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
   move together). Checked on the CI fixtures with 2.17: the broken

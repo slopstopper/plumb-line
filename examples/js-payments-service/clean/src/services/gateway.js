@@ -1,7 +1,6 @@
 /**
  * services/gateway.js
  * Fetch/persist boundary — simulates submitting a payment to an external gateway.
- * Returns values WITH provenance and confidence fields. Never launders mock data.
  * Layer: services. Allowed imports: engine, data.
  */
 
@@ -43,11 +42,8 @@ export function submitPayment(subtotal, currency, config) {
   // We return the locally-calculated total as a stub, and mark it clearly.
   const transactionId = `stub-${Date.now()}`;
 
-  // Lineage: the inputs needed to reproduce this charge — source identity,
-  // record count, the priced fields it derives from, and the priors version.
-  // A provenance string + weightsVersion alone don't satisfy this (they say
-  // *which config*, not *how to reproduce*); the services layer is the declared
-  // lineage-bearing output, so it records the full set.
+  // The inputs needed to reproduce this charge: source identity, record count,
+  // the priced fields it derives from, and the priors version.
   const lineage = {
     source: "engine/pricing.calculateTotal",
     recordCount: 1,

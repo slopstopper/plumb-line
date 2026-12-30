@@ -1,6 +1,6 @@
 """
 engine/aggregate.py
-Pure aggregation logic. Reads threshold prior from injected config — no hardcoded weights.
+Pure aggregation logic.
 Layer: engine. Allowed imports: data only.
 """
 
