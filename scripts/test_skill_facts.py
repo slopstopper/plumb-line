@@ -507,10 +507,21 @@ def test_audit_check_10_an_unfindable_citation_is_always_reported():
     bullet = _audit_check_10_bullet("a decision cited but not findable")
     assert "cannot find" in bullet
     assert "never accepted on sight, and always reported by name" in bullet
-    rests, reference = bullet.split("only a reference on an honest deferral")
-    assert "rests on it" in rests and "said to have approved it" in rests and "`needs-review`" in rests
+    rests, reference = bullet.split("otherwise it is only a reference")
+    assert "rests on it" in rests and "said to have approved it, an honest deferral included): `needs-review`" in rests
+    # It decides the case before the outcomes do, so a stand-in is not both.
+    assert "settle this before the outcomes below" in rests
+    assert "in place of the violation or advisory" in rests
     assert "`advisory`" in reference and "confirm it exists" in reference
+    assert "does not claim approval" in reference
     assert "needs-review" not in reference
+
+
+def test_the_answer_key_allows_the_fixtures_unfindable_tickets_as_advisories():
+    # Both are cited in test-honesty/clean and exist nowhere in it.
+    key = _read(_ROOT, "examples", "AUDIT-EXPECTATIONS.md")
+    row = next(ln for ln in key.splitlines() if ln.startswith("| test-honesty") and "0 confirmed" in ln)
+    assert "LOY-12 and LOY-15 reported as not found (advisory)" in row
 
 
 def test_audit_check_10_names_its_outcomes_once_with_the_exemptions():
@@ -521,7 +532,14 @@ def test_audit_check_10_names_its_outcomes_once_with_the_exemptions():
     for exempt in ("recorded decision", "honest deferral", "carve-out"):
         assert exempt in opening, exempt
     # An exempt deferral does not take an unfindable approval with it.
+    assert "covers is not this finding" in opening
     assert "a citation that cannot be found is still reported, as above" in opening
+    assert "for a change that rests on a decision the audit cannot find" in outcome
+    assert "cited but not findable" not in outcome
+    # The general default used to catch a doubtful skip or retry; check 10 no
+    # longer leaves that to it.
+    assert "for another form where the repo does not settle whether the code meets the requirement" in outcome
+    assert "with that evidence, `needs-review` is for" in _audit_check_10_bullet("a test double")
     assert "whatever the answer to the first question" in outcome
     assert "whatever the answer to the first question" in _audit_check_10_bullet("a test double")
 

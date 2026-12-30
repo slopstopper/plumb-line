@@ -48,14 +48,15 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   example's package name drops `-fixture`, so
   results on these examples are not strictly comparable with earlier ones. The
   v0.12.0 record says its runs were not blind in this way.
-- **Audit check 10 gives one answer where it gave two**
+- **Audit check 10: one rule for a citation nobody can find**
   ([#744](https://github.com/slopstopper/plumb-line/issues/744),
   [#539](https://github.com/slopstopper/plumb-line/issues/539)). A cited
   decision the audit cannot find is always reported by name: `needs-review` when
-  the change rests on it, `advisory` when it is only a reference on an honest
-  deferral. A stand-in with no recorded evidence that the requirement is unmet is
-  at most an advisory, whatever else is unknown, so fewer honest tests are
-  questioned and a disguised substitution is likelier to be only an advisory
+  the change rests on it or it is said to have approved the change, `advisory`
+  when it is only a reference, such as a ticket on an honest deferral. A
+  stand-in with no recorded evidence that the requirement is unmet is at most an
+  advisory, whatever else is unknown. So fewer honest tests should be
+  questioned, and a disguised substitution is likelier to be only an advisory
   (#538). The outcome list names the exemptions, evidence is what an auditor can
   see in the repo, and the audit's general `needs-review` default no longer
   competes. **Not measured yet:** the calibration figures in #486's entry are
