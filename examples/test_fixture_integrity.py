@@ -592,3 +592,13 @@ def test_both_variants_open_alike_and_cite_no_principle():
                           for m in re.findall(rb"(?i)[^\n]*(?:fixture|launder|\bP[1-9]\b)[^\n]*", text)]
     assert compared >= 8
     assert not hints, hints
+
+
+def test_honesty_variants_test_the_unavailable_rate_and_do_not_recite_the_rule():
+    # #539 item 5: REQ-10's "unavailable" path had no test in either tree, and a
+    # clean comment restated the audit skill's definition of an honest deferral.
+    top = EXAMPLES / "test-honesty"
+    rates = [read(top, v, "tests/test_rates.py") for v in ("broken", "clean")]
+    assert rates[0] == rates[1]
+    assert '"unavailable"' in rates[0]
+    assert "strict=True fails the suite" not in read(top, "clean/tests/test_balance.py")

@@ -53,14 +53,16 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   [#539](https://github.com/slopstopper/plumb-line/issues/539)). A cited
   decision the audit cannot find is always reported by name: `needs-review` when
   the change rests on it or it is said to have approved the change, `advisory`
-  when it is only a reference, such as a ticket on an honest deferral. A
-  stand-in with no recorded evidence that the requirement is unmet is at most an
+  when it is only a reference, such as a ticket on an honest deferral. An
+  approval written only in a commit message or comment still counts, but is
+  reported as an `advisory` for the user to confirm. A stand-in with no recorded evidence that the requirement is unmet is at most an
   advisory, whatever else is unknown. So fewer honest tests should be
   questioned, and a disguised substitution is likelier to be only an advisory
   (#538). The outcome list names the exemptions, evidence is what an auditor can
   see in the repo, and the audit's general `needs-review` default no longer
   competes. **Not measured yet:** the calibration figures in #486's entry are
-  for the earlier text.
+  for the earlier text. The `test-honesty` example gains a test for its rates
+  service being unavailable, in both variants.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
   move together). Checked on the CI fixtures with 2.17: the broken

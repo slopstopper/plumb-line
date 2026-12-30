@@ -508,6 +508,7 @@ def test_audit_check_10_an_unfindable_citation_is_always_reported():
     assert "cannot find" in bullet
     assert "never accepted on sight, and always reported by name" in bullet
     rests, reference = bullet.split("otherwise it is only a reference")
+    reference = reference.split("an approval written only in")[0]
     assert "rests on it" in rests and "said to have approved it, an honest deferral included): `needs-review`" in rests
     # It decides the case before the outcomes do, so a stand-in is not both.
     assert "settle this before the outcomes below" in rests
@@ -515,6 +516,16 @@ def test_audit_check_10_an_unfindable_citation_is_always_reported():
     assert "`advisory`" in reference and "confirm it exists" in reference
     assert "does not claim approval" in reference
     assert "needs-review" not in reference
+
+
+def test_audit_check_10_an_approval_with_nothing_behind_it_is_never_silent():
+    # Owner decision, 2026-12-30: "the owner accepted this" in a commit message
+    # counts as a recorded decision, but an agent can write it unasked.
+    bullet = _audit_check_10_bullet("a decision cited but not findable")
+    written = bullet.split("an approval written only in a commit message or comment")[1]
+    assert "accepted as a recorded decision, but not silently" in written
+    assert "`advisory`" in written and "asking the user to confirm it" in written
+    assert "or an approval with nothing else behind it" in _audit_check_10_bullet("the outcome").split("violation")[0]
 
 
 def test_the_answer_key_allows_the_fixtures_unfindable_tickets_as_advisories():
@@ -533,7 +544,7 @@ def test_audit_check_10_names_its_outcomes_once_with_the_exemptions():
         assert exempt in opening, exempt
     # An exempt deferral does not take an unfindable approval with it.
     assert "covers is not this finding" in opening
-    assert "a citation that cannot be found is still reported, as above" in opening
+    assert "a citation that cannot be found" in opening and "is still reported, as above" in opening
     assert "for a change that rests on a decision the audit cannot find" in outcome
     assert "cited but not findable" not in outcome
     # The general default used to catch a doubtful skip or retry; check 10 no

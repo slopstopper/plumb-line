@@ -4,8 +4,7 @@ import partner
 
 
 # REQ-7 cannot be met from CI until the partner sandbox key is provisioned.
-# The test keeps the real call and its assertion; strict=True fails the suite
-# the moment it passes. Accepting this deferral is the owner's call (LOY-12).
+# Accepting this deferral is the owner's call (LOY-12).
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
     "partner sandbox not reachable from CI: no PARTNER_API_KEY provisioned "
     "(LOY-12). REQ-7 not met; accepting this deferral is the owner's call."))
