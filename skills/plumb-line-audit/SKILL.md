@@ -72,7 +72,7 @@ honest-denominator discipline), turned on the audit itself.
    - The outcome. A change that a recorded decision, an honest deferral or a carve-out covers is not this finding (a citation that cannot be found, or an approval with nothing else behind it, is still reported, as above). Otherwise, unless the change rests on such a citation:
      - a violation when the requirement is unmet and the test now passes (for a stand-in, when both questions above are established; for the other forms, when the code as it stands cannot meet the requirement);
      - an advisory, not `needs-review`, for a stand-in with no recorded evidence that the requirement is unmet, whatever the answer to the first question;
-     - `needs-review` only for the unknowns named above, for another form where the repo does not settle whether the code meets the requirement (a skip, or retries over an unexplained failure), and for a change that rests on a decision the audit cannot find.
+     - `needs-review` only for the unknowns named above, for another form where the repo does not settle whether the code meets the requirement (a skip, including one whose reason is that the dependency is unavailable, or retries over an unexplained failure), and for a change that rests on a decision the audit cannot find.
 
 ## Method
 

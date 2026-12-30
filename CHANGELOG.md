@@ -57,7 +57,8 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   deferral. An approval written only in a commit message or comment still counts
   when it says who decided what, but is reported as an `advisory` for the user to
   confirm. A stand-in with no recorded evidence that the requirement is unmet is
-  at most an advisory, unless it rests on a decision nobody can find. So fewer
+  at most an advisory, unless it rests on a decision nobody can find. A test
+  skipped because its dependency is unavailable is `needs-review`. So fewer
   honest tests should be questioned, and a disguised substitution is likelier to
   be only an advisory (#538). The outcome list names the exemptions, evidence is
   what an auditor can see in the repo, and the audit's general `needs-review`

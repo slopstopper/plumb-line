@@ -559,6 +559,9 @@ def test_audit_check_10_names_its_outcomes_once_with_the_exemptions():
     # The general default used to catch a doubtful skip or retry; check 10 no
     # longer leaves that to it.
     assert "for another form where the repo does not settle whether the code meets the requirement" in outcome
+    # Owner decision, 2026-12-30: a skip shows as skipped, so an unavailable
+    # dependency behind one is needs-review; behind a green stand-in it is not.
+    assert "(a skip, including one whose reason is that the dependency is unavailable, or retries over an unexplained failure)" in outcome
     assert "with that evidence, `needs-review` is for" in _audit_check_10_bullet("a test double")
     assert "whatever the answer to the first question" in outcome
     assert "whatever the answer to the first question" in _audit_check_10_bullet("a test double")
