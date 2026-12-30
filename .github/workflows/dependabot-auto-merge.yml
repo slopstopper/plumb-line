@@ -1,0 +1,40 @@
+name: Dependabot auto-merge
+
+# Low-risk Dependabot PRs otherwise pile up: the "require branches up to date"
+# rule means each must be rebased and merged by hand, and on an active main
+# they fall behind faster than they clear. This enables GitHub auto-merge for
+# patch- and minor-level bumps so they update + merge themselves once required
+# checks pass. Major bumps (e.g. a new fast-check major) are deliberately NOT
+# auto-merged — they can carry breaking changes and still want a human.
+#
+# Requires "Allow auto-merge" enabled in repo Settings > General. If branch
+# protection requires an approving review, auto-merge still waits for one
+# (Dependabot cannot approve its own PR, and this workflow does not auto-approve
+# — that would defeat the review gate); it will merge the moment a human
+# approves, with the rebase already handled.
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    name: Auto-merge low-risk Dependabot PRs
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    permissions:
+      contents: write        # merge the pull request
+      pull-requests: write   # enable auto-merge on it
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98  # v3.1.0
+
+      - name: Enable auto-merge for patch and minor updates
+        if: >-
+          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+          steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
