@@ -38,6 +38,7 @@ ui → services → engine → data
 
 - **One-way imports:** each layer only imports from the layer below it. `data` imports nothing.
 - **Provenance + confidence on outputs:** every output dict carries `provenance` (a string describing how the value was derived) and `confidence` (a 0–1 score). Stub data is labelled as simulated, not laundered as clean truth.
+- **A stand-in reaches an output only on a recorded opt-in:** in both variants the records are stub data, so the labelled result is returned only while `allow_simulated_output` is `true` in `config/priors.toml`; without it the result is refused. (`broken/` does not import as shipped: its planted upward import is circular, so the test that shows this stands in for the ui module.)
 - **Priors are injected config, not hardcoded constants:** the signal threshold lives in `config/priors.toml` and is passed into the engine — never declared as a constant inside a function or module body.
 - **Lineage is recorded:** the service layer records the inputs used to produce a result (source name, record count, field names, config version) so any output can be traced back to the conditions that produced it.
 - **Null results are expressible:** when no signal is detected (mean below threshold), the engine returns `result: None` and `signal_detected: False`. A null outcome is a valid, first-class result — not a failure.
@@ -47,9 +48,9 @@ ui → services → engine → data
 ## Scope — what this fixture adopts
 
 This is a minimal **shape-demonstrator**, not a full application. It adopts only
-the principles it teaches: **P2** one-way layering, **P3** provenance +
-confidence on outputs, **P5** injectable priors, **P8** recorded lineage, and
-the **null-result spine**.
+the principles it teaches: **P2** one-way layering, **P3** provenance and
+confidence on outputs, **P4** labelled stand-ins, **P5** named assumptions,
+**P8** recorded lineage, and the **spine**, null results count.
 
 The **service layer is the lineage-bearing output**: `services/source.py` records
 the full lineage (source, record count, field names, config version). The
@@ -70,11 +71,11 @@ violations of the adopted principles above.
 
 See `broken/VIOLATIONS.md` for the answer key. In brief:
 
-| ID  | File                      | Violation                                                             |
-| --- | ------------------------- | --------------------------------------------------------------------- |
-| P2  | `src/data/schema.py`      | Upward import — data layer imports ui layer                           |
-| P5  | `src/engine/aggregate.py` | Hardcoded prior — `SIGNAL_THRESHOLD = 0.65` instead of reading config |
-| P8  | `src/services/source.py`  | Missing lineage — result returned without recording the inputs used   |
+| ID  | File                      | Violation                                                                  |
+| --- | ------------------------- | -------------------------------------------------------------------------- |
+| P2  | `src/data/schema.py`      | Upward import — data layer imports ui layer                                |
+| P5  | `src/engine/aggregate.py` | Hardcoded assumption — `SIGNAL_THRESHOLD = 0.65` instead of reading config |
+| P8  | `src/services/source.py`  | Missing lineage — result returned without recording the inputs used        |
 
 ---
 

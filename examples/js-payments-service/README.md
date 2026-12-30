@@ -38,6 +38,7 @@ ui → services → engine → data
 
 - **One-way imports:** each layer only imports from the layer below it. `data` imports nothing.
 - **Provenance + confidence on outputs:** every output object carries `provenance` (a string describing how the value was derived) and `confidence` (a 0–1 score). Mock/stub data must be labelled as such, not laundered as clean truth.
+- **A stand-in reaches an output only on a recorded opt-in:** in `clean/`, the gateway is a stub, so its labelled response is returned only while `allowSimulatedOutput` is `true` in `config/priors.json`; without it the charge is refused.
 - **Priors are injected config, not hardcoded constants:** the fee rate lives in `config/priors.json` and is passed into the engine — never declared as a constant inside a function body.
 - **Lineage propagates:** the engine records `weightsVersion` (which priors produced the result) and the service carries it through on its response, so a charge can be traced back to the config that produced it.
 
@@ -47,8 +48,8 @@ ui → services → engine → data
 
 This is a minimal **shape-demonstrator**, not a full application. It adopts only
 the principles it teaches: **P2** one-way layering, **P3** provenance +
-confidence on outputs, **P5** injectable priors, and the **P8** lineage thread
-(`weightsVersion`) end-to-end.
+confidence on outputs, **P4** labelled stand-ins, **P5** named assumptions, and
+the **P8** lineage thread (`weightsVersion`) end-to-end.
 
 It deliberately does **not** adopt **P7** (a versioned, validated output
 contract module) or **P9** (a pinned golden baseline) — both would bloat a
@@ -65,11 +66,11 @@ below is still one-way), documented in `src/ui/checkout.js`.
 
 See `broken/VIOLATIONS.md` for the answer key. In brief:
 
-| ID  | File                      | Violation                                                         |
-| --- | ------------------------- | ----------------------------------------------------------------- |
-| P2  | `src/data/rates.js`       | Upward import — data layer imports ui layer                       |
-| P5  | `src/engine/pricing.js`   | Hardcoded prior — `const FEE = 0.029` instead of reading config   |
-| P3  | `src/services/gateway.js` | Laundered mock data — no `provenance` or `confidence` on response |
+| ID  | File                      | Violation                                                                |
+| --- | ------------------------- | ------------------------------------------------------------------------ |
+| P2  | `src/data/rates.js`       | Upward import — data layer imports ui layer                              |
+| P5  | `src/engine/pricing.js`   | Hardcoded assumption — `const FEE = 0.029` instead of reading config     |
+| P3  | `src/services/gateway.js` | Laundered uncertainty — mock amount with no `provenance` or `confidence` |
 
 ---
 

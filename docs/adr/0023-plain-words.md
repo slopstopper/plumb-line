@@ -197,3 +197,22 @@ Approving this ADR's text approves them.
   revision-1 principle names that change, and about 640 uses of "mock".
   Most "mock" uses are the wire value in `primitives/`, and they stay. The
   sweep is split into units, each with its own review.
+
+## Amendments
+
+- **2026-12-30 (#643): the person is "user", not "operator".** *Decided by the
+  owner, recorded on the issue.* This replaces section 3's word, and
+  "operator" wherever the text above uses it for the person. Claude's
+  published constitution uses "operator" for whoever deploys Claude, and
+  "user" for whoever is in the conversation, which is who plumb-line means.
+  "End users" are the people who use what is being built. "Owner" is only
+  whoever has the right to decide something.
+- **2026-12-30: who may write the opt-in.** *Decided by the owner, recorded
+  here.* Item (a) stands: the opt-in is recorded at the output, and a request is its reason.
+  An agent may write it when the user explicitly asks for the stand-in in that
+  output. It says on whose instruction, and the stand-in stays labelled there.
+  A general request, such as "make it work", is not enough. If someone else
+  clearly owns the output, the stand-in is left out and the agent says who
+  needs to decide. The audit accepts an opt-in recorded this way. Remediate
+  adds one only on the user's yes; with nobody to ask, it labels the stand-in,
+  adds no opt-in, and records the missing opt-in as `blocked`.

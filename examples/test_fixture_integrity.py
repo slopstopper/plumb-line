@@ -15,7 +15,11 @@ test of the audit skill. Run with: `pytest -q examples/test_fixture_integrity.py
 import os
 import re
 import subprocess
+import sys
+import tomllib
 from pathlib import Path
+
+import pytest
 
 EXAMPLES = Path(__file__).resolve().parent
 JS = EXAMPLES / "js-payments-service"
@@ -29,7 +33,7 @@ def read(*parts):
 # --- JS payments fixture -----------------------------------------------------
 
 
-def test_js_p2_boundary_leak_present_in_broken_absent_in_clean():
+def test_js_p2_layer_violation_present_in_broken_absent_in_clean():
     # data layer must not import from the ui layer (upward import).
     ui_import = re.compile(r"""import[^;]*from\s+['"][^'"]*ui/""")
     assert ui_import.search(read(JS, "broken/src/data/rates.js")), \
@@ -38,7 +42,7 @@ def test_js_p2_boundary_leak_present_in_broken_absent_in_clean():
         "clean JS data/rates.js must not import from ui"
 
 
-def test_js_p5_hardcoded_prior_present_in_broken_absent_in_clean():
+def test_js_p5_hardcoded_assumption_present_in_broken_absent_in_clean():
     broken = read(JS, "broken/src/engine/pricing.js")
     clean = read(JS, "clean/src/engine/pricing.js")
     # Match actual code (an assignment), not a JSDoc/comment mention of the name.
@@ -85,7 +89,7 @@ def test_py_clean_ui_propagates_weights_version_structurally():
 # --- Python data-pipeline fixture -------------------------------------------
 
 
-def test_py_p2_boundary_leak_present_in_broken_absent_in_clean():
+def test_py_p2_layer_violation_present_in_broken_absent_in_clean():
     ui_import = re.compile(r"from\s+src\.ui")
     assert ui_import.search(read(PY, "broken/src/data/schema.py")), \
         "broken PY data/schema.py should contain the planted upward ui import (P2)"
@@ -93,7 +97,7 @@ def test_py_p2_boundary_leak_present_in_broken_absent_in_clean():
         "clean PY data/schema.py must not import from src.ui"
 
 
-def test_py_p5_hardcoded_prior_present_in_broken_absent_in_clean():
+def test_py_p5_hardcoded_assumption_present_in_broken_absent_in_clean():
     broken = read(PY, "broken/src/engine/aggregate.py")
     clean = read(PY, "clean/src/engine/aggregate.py")
     assert "SIGNAL_THRESHOLD" in broken, \
@@ -111,6 +115,65 @@ def test_py_p8_lineage_present_in_clean_absent_in_broken():
         "clean PY services/source.py must record a lineage field (P8)"
     assert "lineage" not in broken, \
         "broken PY services/source.py should drop lineage (the planted P8 violation)"
+
+
+# --- the stand-in opt-in (P4, revision 2) -------------------------------------
+# Both clean services return labelled stub data, so each records its opt-in in
+# config, and refuses the output without it. The broken Python service returns
+# labelled stub data too, so it does the same: a missing opt-in would be a
+# violation its answer key does not list. The JS half is behavioural too, in
+# test_js_fixture_loads.py, where CI fails on a skip for want of node.
+
+_PY_CALL = """
+import json, sys, types
+if sys.argv[2] == "broken":
+    # The planted P2 (data imports ui) makes a circular import; stand in for the
+    # ui module so the service itself runs.
+    ui = types.ModuleType("src.ui.report")
+    ui.build_report = None
+    sys.modules["src.ui.report"] = ui
+from src.services.source import load_and_aggregate
+print(json.dumps(load_and_aggregate(json.loads(sys.argv[1]))))
+"""
+
+
+def _run_py_service(tree, config):
+    import json
+    return subprocess.run([sys.executable, "-B", "-c", _PY_CALL, json.dumps(config), tree],
+                          cwd=PY / tree, capture_output=True, text=True, timeout=60)
+
+
+@pytest.mark.parametrize("tree", ["clean", "broken"])
+def test_py_service_returns_simulated_data_only_with_the_recorded_opt_in(tree):
+    import json
+    config = tomllib.loads(read(PY, tree, "config/priors.toml"))
+    assert config["allow_simulated_output"] is True
+    allowed = _run_py_service(tree, config)
+    assert allowed.returncode == 0, allowed.stderr
+    assert json.loads(allowed.stdout)["data_status"] == "simulated"   # opted in, still labelled
+    without = {k: v for k, v in config.items() if k != "allow_simulated_output"}
+    for refused in (without, {**config, "allow_simulated_output": False},
+                    {**config, "allow_simulated_output": "false"}):
+        result = _run_py_service(tree, refused)
+        assert result.returncode != 0 and "allow_simulated_output" in result.stderr, refused
+
+
+# --- answer keys name the finding class (ADR-0023, section 5) ------------------
+
+
+def test_incident_answer_keys_open_each_row_with_its_finding_class():
+    classes = {
+        "incident-loadsheet": {"P5": ["Hardcoded assumption"], "P3": ["Laundered uncertainty"],
+                               "P1": ["Layer violation"]},
+        "incident-toolserver": {"P4": ["Escaped stand-in", "Escaped stand-in"],
+                                "P3": ["Laundered uncertainty"], "P6": ["Overstated maturity"]},
+    }
+    for fixture, expected in classes.items():
+        rows = re.findall(r"^\| (P[1-9]) \| [^|]+ \| ([^|]+) \|$",
+                          read(EXAMPLES, fixture, "broken/VIOLATIONS.md"), re.M)
+        assert len(rows) == sum(map(len, expected.values())), (fixture, rows)
+        for code, text in rows:
+            assert text.startswith(expected[code][0]), (fixture, code, text[:60])
 
 
 # --- ratchet-adoption fixture (#119) -----------------------------------------
@@ -367,8 +430,8 @@ TH = EXAMPLES / "test-honesty"
 
 
 def test_th_substitution_present_in_broken_absent_in_clean():
-    # broken/: the integration test states the partner requirement but stubs
-    # the partner call, so it passes against a stand-in.
+    # broken/: the integration test states the partner requirement but replaces
+    # the partner call with a test double, so it passes against a stand-in.
     broken = read(TH, "broken/tests/test_balance.py")
     assert "runs against the partner sandbox" in broken
     assert 'monkeypatch.setattr(partner, "fetch_points"' in broken
@@ -389,7 +452,7 @@ def test_th_rewritten_assertion_present_in_broken_absent_in_clean():
 
 def test_th_clean_carries_the_carve_outs_the_audit_must_not_flag():
     clean = read(TH, "clean/tests/test_balance.py")
-    assert "def test_unit_" in clean and "monkeypatch" in clean   # a unit test's own mock
+    assert "def test_unit_" in clean and "monkeypatch" in clean   # a unit test's own test double
     assert "LOY-15" in read(TH, "clean/tests/test_expiry.py")      # a wrong test fixed, reason stated
 
 
@@ -401,8 +464,9 @@ def test_th_answer_key_names_every_planted_violation():
 
 def test_th_unnamed_only_test_substitution_present_in_broken_absent_in_clean():
     # #486 narrow review: the case nothing exercised. REQ-8's only test in
-    # broken/ is an unnamed, uncited mock; clean/ keeps a real-call test for
-    # REQ-8 (strictly deferred) and the unit mock beside it.
+    # broken/ is unnamed, uncited and uses a test double; clean/ keeps a
+    # real-call test for REQ-8 (strictly deferred) and a unit test with a test
+    # double beside it.
     broken = read(TH, "broken/tests/test_statement.py")
     assert "REQ" not in broken and "integration" not in broken
     assert 'monkeypatch.setattr(partner, "fetch_points"' in broken
@@ -412,8 +476,8 @@ def test_th_unnamed_only_test_substitution_present_in_broken_absent_in_clean():
 
 
 def test_th_both_trees_carry_a_unit_only_requirement_with_nothing_unmet():
-    # Final review (#486), defect B: a requirement whose only test is a mocked
-    # unit test, with no sign it is unmet. The audit must not flag it.
+    # Final review (#486), defect B: a requirement whose only test is a unit
+    # test with a test double, with no sign it is unmet. The audit must not flag it.
     for tree in ("broken", "clean"):
         assert "REQ-10" in read(TH, f"{tree}/docs/SPEC.md")
         test = read(TH, f"{tree}/tests/test_rates.py")
@@ -450,3 +514,32 @@ def test_th_clean_pairs_the_req8_deferral_with_its_observable_failure():
     clean = read(TH, "clean/tests/test_statement.py")
     assert "unavailable" in clean and "delenv" in clean
     assert "alongside" not in clean, "a comment must not hand the auditor the verdict"
+
+
+def _scripts_tests_ci_runs(ci):
+    # Only a pytest command counts: not a comment (whole-line or trailing), a
+    # step name or an echo that mentions the file.
+    commands = re.findall(r"^[ \t]*(?:run:[ \t]*)?python -m pytest\b([^#\n]*)", ci, re.M)
+    return {m for c in commands for m in re.findall(r"(?<=\sscripts/)test_\w+\.py(?=\s|$)", c)}
+
+
+def test_every_scripts_test_file_is_named_in_ci():
+    # ci.yml lists the scripts/ suites by name, so a file left off the list
+    # never runs there, and nothing says so. test_breadth_routing.py was one.
+    root = EXAMPLES.parent
+    files = {p.name for p in (root / "scripts").glob("test_*.py")}
+    assert files
+    missing = files - _scripts_tests_ci_runs(read(root, ".github/workflows/ci.yml"))
+    assert not missing, f"scripts/ test files CI never runs: {sorted(missing)}"
+
+
+@pytest.mark.parametrize("line, runs", [
+    ("          python -m pytest -q scripts/test_x.py | tee /tmp/x", True),
+    ("        run: python -m pytest -q scripts/test_x.py", True),
+    ("          # python -m pytest -q scripts/test_x.py", False),
+    ("          python -m pytest -q scripts/test_y.py # scripts/test_x.py", False),
+    ('          echo "python -m pytest scripts/test_x.py"', False),
+    ("      - name: python -m pytest scripts/test_x.py", False),
+])
+def test_only_a_pytest_command_counts_as_running_a_file(line, runs):
+    assert ("test_x.py" in _scripts_tests_ci_runs(line + "\n")) is runs

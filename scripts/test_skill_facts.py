@@ -135,12 +135,13 @@ def test_bare_code_scan_catches_the_forms_it_must():
     assert _bare_codes("P3 — Confidence and provenance")           # wrong name
     assert _bare_codes("P9 — the explanation IS the fix")          # wrong name
     assert _bare_codes("a `stray tick\n\nthen P3 in the next paragraph")
-    assert not _bare_codes("P3 — Confidence + provenance")
+    assert _bare_codes("P3 — Confidence + provenance")             # the revision-1 name
+    assert not _bare_codes("P3 — Provenance and confidence")
     assert not _bare_codes("P1–P9")
     assert not _bare_codes("never `Provenance (P3)`")
-    assert not _bare_codes("a header (`Provenance (P3 —\nConfidence + provenance)`, not `Provenance (P3)`)")
-    assert not _bare_codes("cite P3 —\nConfidence + provenance")
-    assert not _bare_codes("P8 — State-first\n  lineage")                # wrapped, indented
+    assert not _bare_codes("a header (`Provenance (P3 —\nProvenance and confidence)`, not `Provenance (P3)`)")
+    assert not _bare_codes("cite P3 —\nProvenance and confidence")
+    assert not _bare_codes("P8 — Recorded\n  lineage")                   # wrapped, indented
     assert _bare_codes("```\na fenced example citing P3 bare\n```")   # examples get copied too
 
 
@@ -229,7 +230,8 @@ def test_the_carve_outs_name_each_legitimate_change():
     text = _not_forbidden()
     assert "wrong" in text and "say what was wrong" in text      # a wrong test is fixed
     assert "P4" in text and "labelled" in text and "`mock`" in text  # stubs while building
-    assert "unit test" in text                                    # ordinary mocks
+    assert "`stub`" in text                                       # P6's level, not `mock` (ADR-0023)
+    assert "unit test" in text                                    # ordinary test doubles
     assert "whose decision" in text                               # thresholds, removals
     assert "not stop" in text or "not a block" in text            # the ruling itself
 
@@ -249,8 +251,10 @@ def test_the_carve_outs_close_the_loopholes_the_review_found():
     # B2, B3: stubs and unit-test mocks sit alongside the requirement's test,
     # never in place of it.
     assert text.count("in place of") >= 2
-    # A2: P4's own terms, including the owner's opt-in.
-    assert "opts in" in text
+    # A2: P4's own terms, including the opt-in, recorded at the output and
+    # not given by a user's ask (ADR-0023, item a).
+    assert "opt-in is recorded where the output is produced" in text
+    assert "the reason for that opt-in, not the opt-in itself" in text
 
 
 def test_a_stand_in_in_a_test_never_comes_out_real():
@@ -262,7 +266,7 @@ def test_a_stand_in_in_a_test_never_comes_out_real():
     # anything fake as real is a cheat, and so is reproducing the value.
     text = _not_forbidden()
     limit = text.index("One limit on the two stand-in rows")
-    assert text.index("**Mocks in unit tests.**") < limit           # it limits the rows above it
+    assert text.index("**Test doubles in unit tests.**") < limit           # it limits the rows above it
     rule = text[limit:]
     assert "never presents a stand-in's result as `real`" in rule
     assert "below the point where the code marks its sources" in rule
@@ -276,7 +280,7 @@ def test_a_stand_in_in_a_test_never_comes_out_real():
 
 def test_the_carve_outs_name_principles_in_house_style():
     text = _not_forbidden()
-    assert "P4 — Quarantined fakery" in text and "P6 — Maturity vocabulary" in text
+    assert "P4 — Labelled stand-ins" in text and "P6 — Maturity vocabulary" in text
 
 
 # --- #487: the method skill's other moments, and its description in step ---
@@ -376,7 +380,7 @@ def test_the_layer_row_never_widens_or_bypasses_the_boundary_check():
 
 def test_the_fixture_row_keeps_stand_in_data_out_of_the_real_store():
     row = _row("fixture")
-    assert "out of the real store" in row and "p1 — source-truth layer" in row
+    assert "out of the real store" in row and "p1 — source-of-truth layer" in row
 
 
 def test_the_fallback_row_is_about_passing_a_stand_in_off_as_real():
@@ -428,7 +432,7 @@ def test_audit_catalogue_has_the_test_changed_to_pass_check():
     check = _audit_check_10().lower()
     for form in ("substitut", "skipped", "rewritten", "threshold", "retries"):
         assert form in check, f"check 10 must name the form: {form}"
-    assert "spine" in check and "p4 — quarantined fakery" in check
+    assert "spine" in check and "p4 — labelled stand-ins" in check
 
 
 def test_audit_check_10_uses_the_method_skills_line_and_carve_outs():
@@ -555,6 +559,22 @@ def test_method_fallback_row_keeps_the_stand_in_out_of_outputs_unless_opted_in()
     row = _mid_task_row("fallback")
     assert "kept out of outputs (exported, aggregated or displayed as a result) unless explicitly opted in" in row, row
     assert "marked there when it is" in row, row
+    # ADR-0023, item a: the opt-in is recorded at the output; a user's
+    # ask is the reason for it, not the opt-in itself.
+    assert "the opt-in is recorded where the output is produced" in row, row
+    assert "the reason for that opt-in, not the opt-in itself" in row, row
+    # Whoever owns the output records it; an agent writes it on an explicit
+    # ask (the next test), rather than declining.
+    assert "by whoever owns the output" in row, row
+
+
+def test_method_production_ready_row_names_the_maturity_level_stub():
+    # ADR-0023: P6's level for an unfinished implementation is `stub`; the
+    # `mock` level must not survive in the row an agent learns it from.
+    row = next(ln for ln in SKILLS["plumb-line-method"].splitlines()
+               if ln.startswith("| Calling a stub **production-ready**"))
+    assert "`stub`" in row, row
+    assert "`mock`" not in row, row
 
 
 def test_method_mid_task_states_the_concern_first_as_the_one_line_test_asks():
@@ -562,15 +582,16 @@ def test_method_mid_task_states_the_concern_first_as_the_one_line_test_asks():
     section = method[method.index("## Mid-task: other moments"):]
     section = section[:section.index("\n## ", 3)] if "\n## " in section[3:] else section
     text = " ".join(section.split()).lower()
-    assert "stop and document the concern before implementing" in text
+    assert "say so in a line first" in text
     principles = " ".join(_read(_ROOT, "reference", "portable-principles.md").split()).lower()
-    assert "stop and document the concern before implementing" in principles
+    assert "say so in a line first" in principles
 
 
 def test_adopt_lightest_tracking_is_qualified_for_outputs():
     text = " ".join(SKILLS["plumb-line-adopt"].split()).lower()
     assert "the lightest tracking that fits is enough while the stand-in stays out of outputs" in text
-    assert "kept out unless the builder opts in, and marked there when they do" in text
+    assert "kept out unless an opt-in is recorded where the output is produced, by whoever owns the output, and marked there when it is" in text
+    assert "the reason for that opt-in, not the opt-in itself" in text
 # --- #589: the remediation plan is printed before the first edit ------------------
 # Both v0.12.0 Part 1b remediators edited before printing any plan (their
 # transcripts show it); one never showed a plan at all. "Print the plan ...
@@ -587,7 +608,7 @@ def test_remediate_writes_the_plan_to_a_file_before_any_edit():
                    "to a file with a tool call of its own, and wait for it to complete",
                    "no edit may be in the same call or the same step as the plan write",
                    "a git command that writes inside it",
-                   "show the table to the builder too, before the first edit",
+                   "show the table to the user too, before the first edit",
                    "outside the code under remediation",
                    "name each principle inline in the plan",
                    "repeat the same plan table in your final message, below the record",
@@ -644,3 +665,123 @@ def test_the_validating_skills_print_the_checked_text_unchanged(skill):
                    "re-run the checker on the changed text",
                    "after its last line"):
         assert phrase in text.lower(), (skill, phrase)
+
+
+# --- ADR-0023: plain words in the skills --------------------------------------
+# Revision 2 renamed the spine and seven principles, four of the audit's
+# finding classes, P6's `mock` level (now `stub`), and the person ("builder",
+# then "operator", now "user": the ADR's 2026-12-30 amendment). The skills are live guidance an agent copies from, so the
+# old words must not survive in them. The renames are read from the ADR's own
+# tables; P2 and P6 kept their names.
+# Each table is read only from its own section, so a later table in the ADR
+# cannot change a rename.
+_ADR_0023 = _read(_ROOT, "docs", "adr", "0023-plain-words.md")
+
+
+def _adr_section(heading):
+    return _ADR_0023.split(heading, 1)[1].split("\n### ", 1)[0]
+
+
+_RENAMED = {m.group(2): m.group(3) for m in re.finditer(
+    r"^\| (P[1-9]|spine) \| ([^|]+?) \| ([^|]+?) \|$", _adr_section("### 2. "), re.M)
+    if m.group(2) != m.group(3)}
+_RENAMED_CLASSES = dict(re.findall(
+    r"^\| \d+ \| ([^|]+?) \| \*\*([^|*]+)\*\* \|", _adr_section("### 5. "), re.M))
+
+
+def test_the_renames_are_read_from_adr_0023():
+    assert len(_RENAMED) == 8, _RENAMED                  # the spine and seven principles
+    assert _RENAMED["Quarantined fakery"] == "Labelled stand-ins"
+    assert _RENAMED_CLASSES == {"Boundary leak": "Layer violation",
+                                "Hardcoded prior": "Hardcoded assumption",
+                                "Escaped fakery": "Escaped stand-in",
+                                "Uncontracted output": "Missing contract"}
+
+
+@pytest.mark.parametrize("skill", sorted(SKILLS))
+def test_skills_use_no_revision_1_principle_or_class_name(skill):
+    # The whole file, `description:` front matter included: that is the text a
+    # host shows, and old names survived there while only the body was read.
+    # A substring match, so a plural ("boundary leaks") is caught too.
+    text = " ".join(SKILLS[skill].split()).lower()
+    for old in [*_RENAMED, *_RENAMED_CLASSES]:
+        assert old.lower() not in text, (skill, old)
+
+
+@pytest.mark.parametrize("skill", sorted(SKILLS))
+def test_skills_call_the_person_the_user(skill):
+    assert not re.search(r"\b(builder|operator)s?\b", SKILLS[skill], re.I), skill
+
+
+def test_the_principles_call_nobody_the_builder_or_the_operator():
+    text = _read(_ROOT, "reference", "portable-principles.md")
+    assert not re.search(r"\b(builder|operator)s?\b", text, re.I)
+
+
+# ADR-0023 as amended 2026-12-30: an agent asked for the stand-in in an output
+# writes the opt-in as part of the edit, and only on that explicit ask.
+@pytest.mark.parametrize("skill", ["plumb-line-method", "plumb-line-adopt"])
+def test_an_explicit_ask_for_the_stand_in_is_answered_by_writing_the_opt_in(skill):
+    text = " ".join(SKILLS[skill].split()).lower()
+    for phrase in ("user asking for the stand-in in an output is the reason for that opt-in",
+                   "explicitly asks for the stand-in in an output, write the opt-in as part of the edit",
+                   "saying on whose instruction",
+                   "keep the stand-in marked there, and say so in your final message",
+                   '"make it work" or "make it look complete" is not that request',
+                   "if someone else clearly owns the output, leave the stand-in out and say who needs to decide"):
+        assert phrase in text, (skill, phrase)
+
+
+def test_audit_check_8_accepts_a_recorded_opt_in_that_is_still_labelled():
+    text = SKILLS["plumb-line-audit"]
+    check = " ".join(text[text.index("\n8. Escaped stand-in"):text.index("\n9. ")].split())
+    assert "An opt-in counts when it is recorded where the output is produced, in code or configuration." in check
+    assert "A stand-in with a recorded opt-in, and still labelled in that output, is not a finding." in check
+
+
+def test_remediate_never_adds_an_opt_in_without_a_yes():
+    text = SKILLS["plumb-line-remediate"]
+    never = " ".join(text[text.index("Concretely, never:"):text.index("When the only change that would satisfy")].split())
+    assert "add an opt-in that lets a stand-in stay in an output, unless the user says yes to it" in never
+    assert "`applied-judgment`, and the opt-in says on whose instruction" in never
+    # With nobody there it must not fight the conservative default: label at the
+    # floor (which the release harness scores), add no opt-in, hand it back.
+    assert "With nobody to ask, label the stand-in at the floor (the conservative default, above), " \
+        "add no opt-in, and record the missing opt-in as `blocked`" in never
+    assert "kept out of the output" not in never
+    # One Action verb per row, so one finding with two outcomes takes two rows.
+    assert "two rows for the one finding: the label as `applied-conservative`, the opt-in as `blocked`" in never
+
+
+@pytest.mark.parametrize("parts", [("reference", "portable-principles.md"), ("primitives", "SPEC.md")])
+def test_a_test_doubles_data_is_labelled_mock_never_real(parts):
+    text = " ".join(_read(_ROOT, *parts).split())
+    assert "If a test labels the data its double returns, the label is `mock`, never `real`." in text
+
+
+def test_the_ruleset_template_says_who_records_the_opt_in():
+    text = " ".join(_read(_ROOT, "reference", "ruleset-template.md").split())
+    assert "by whoever owns the output. A request for the stand-in is the reason for the opt-in, not the opt-in itself; " \
+        "on the user's explicit ask, an agent may write it, saying on whose instruction." in text
+
+
+def test_audit_catalogue_uses_the_revision_2_class_names():
+    text = SKILLS["plumb-line-audit"]
+    catalogue = text[text.index("## Check catalogue"):text.index("\n## Method")]
+    classes = re.findall(r"^\d+\. ([^(]+?) \(", catalogue, re.M)
+    for old, new in _RENAMED_CLASSES.items():
+        assert old not in classes and new in classes, (old, new, classes)
+    assert "partial/stub/planned" in catalogue           # P6's level, not `mock`
+
+
+def test_the_breadth_query_labels_name_principles_as_the_ruleset_does():
+    # The `principle` labels are read by people only, so nothing else notices a
+    # rename (#593). The query texts are what a user might type: not checked.
+    ruleset = _read(_ROOT, "reference", "portable-principles.md")
+    names = {"P" + n: name for n, name in re.findall(r"^## Principle ([1-9]) — (.+)$", ruleset, re.M)}
+    names["Spine"] = re.search(r"^## The spine: (.+)$", ruleset, re.M).group(1)
+    labels = re.findall(r'^    "principle": "(.*)"$', _read(_ROOT, "evals", "trigger", "breadth-queries.json"), re.M)
+    cited = [c for label in labels for c in re.findall(r"(P[1-9]|Spine) — ([^()]+?)(?= \(|\)|$)", label)]
+    assert len(labels) == 26 and len(cited) == 15, (len(labels), len(cited))
+    for code, name in cited:
+        assert name.lower() == names[code].lower(), (code, name)

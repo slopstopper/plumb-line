@@ -69,9 +69,9 @@ Blind validation by models that aren't Claude ([#313](https://github.com/slopsto
 newest first. Each cell is runs passed out of runs made. A fixture passes the
 release rule only when every run does. These runs are not a release gate.
 
-| Model | Date | Agent | plumb-line | js-broken | py-broken | test-honesty broken | js-clean | py-clean | test-honesty clean | Format |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Qwen4-35B-A3B, Q4](records/validation/2026-12-30-qwen4-35b-a3b-ud-q4-k-xl.md) | 2026-12-30 | Pi | `57cbb04` | 3/3 | 3/3 | 1/3 | 3/3 | 2/3 | 0/3 | 18/18 |
+| Model | Date | Agent | plumb-line | Principles revision | js-broken | py-broken | test-honesty broken | js-clean | py-clean | test-honesty clean | Format |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Qwen4-35B-A3B, Q4](records/validation/2026-12-30-qwen4-35b-a3b-ud-q4-k-xl.md) | 2026-12-30 | Pi | `57cbb04` | 1 | 3/3 | 3/3 | 1/3 | 3/3 | 2/3 | 0/3 | 18/18 |
 
 ## Eval suite runs
 
