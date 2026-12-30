@@ -18,7 +18,7 @@ def load_and_aggregate(config):
     """
     Load records from the data source and return an aggregated result.
 
-    The returned dict records lineage so the result can be reproduced:
+    The returned dict's lineage holds:
     - which source was used
     - how many records were loaded
     - the field names present in the records
@@ -64,8 +64,7 @@ def load_and_aggregate(config):
         "mean": aggregated["mean"],
         "provenance": f"stub source: {aggregated['provenance']}",
         # The engine's confidence, capped by the injected trust level for stub
-        # data: simulated input can lower confidence, never raise it above what
-        # the engine measured.
+        # data: simulated input can lower confidence but not raise it.
         "confidence": min(aggregated["confidence"], config["stub_confidence"]),
         "data_status": "simulated",
         "lineage": lineage,

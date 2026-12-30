@@ -567,7 +567,7 @@ def test_no_file_an_auditor_reads_says_which_variant_it_is():
     assert not found, found
 
 
-def test_the_variants_do_not_hint_at_which_one_they_are():
+def test_both_variants_open_alike_and_cite_no_principle():
     # The clean headers advertised the principle each file keeps ("Never
     # launders mock data") and the broken ones did not, so a header alone told
     # an auditor what to expect. Both now open the same way.
@@ -576,11 +576,11 @@ def test_the_variants_do_not_hint_at_which_one_they_are():
     header = re.compile(rb'\A(?:/\*\*.*?\*/|""".*?""")', re.S)
     compared, hints = 0, []
     for fixture in stage_blind.PROJECTS:
-        for path in sorted((EXAMPLES / fixture / "clean").rglob("*")):
-            rel = path.relative_to(EXAMPLES / fixture / "clean")
-            if "node_modules" in rel.parts or path.suffix not in (".js", ".py", ".json", ".toml", ".md"):
-                continue
-            twin = EXAMPLES / fixture / "broken" / rel
+        top = EXAMPLES / fixture / "clean"
+        # Tracked files only: a local .pytest_cache is not the fixture.
+        for rel in filter(None, subprocess.run(["git", "ls-files", "-z", "."], cwd=top, capture_output=True,
+                                               check=True).stdout.decode().split("\0")):
+            path, twin = top / rel, EXAMPLES / fixture / "broken" / rel
             ours, theirs = (stage_blind.strip(f.read_bytes()) for f in (path, twin))
             opening = header.search(ours)
             if opening:

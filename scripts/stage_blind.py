@@ -27,6 +27,7 @@ directory that is not empty, and a work directory or key file inside a checkout
 holding the answer keys.
 """
 import argparse
+import contextlib
 import io
 import json
 import os
@@ -151,8 +152,10 @@ def stage(work, key, fixtures, runs):
             shutil.rmtree(work / name, ignore_errors=True)
         if wrote_key:
             key.unlink(missing_ok=True)
-        if made_work and work.is_dir():
-            work.rmdir()
+        if made_work:
+            # Not empty means it holds something this script did not write.
+            with contextlib.suppress(OSError):
+                work.rmdir()
         raise Refused(f"{doing}: {e}") from e
     return sorted(run["path"] for run in mapping.values())
 

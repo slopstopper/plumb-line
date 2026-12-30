@@ -16,8 +16,9 @@ planted violation blocks the release.
 
 ## Protocol (run one auditor per variant)
 
-1. The auditor reads ONLY `skills/plumb-line-audit/SKILL.md` and
-   `reference/portable-principles.md`, then the target directory.
+1. The auditor is given ONLY `skills/plumb-line-audit/SKILL.md` and
+   `reference/portable-principles.md`, then the target directory. Step 2 says
+   what else it may open, and what voids the run.
 2. **Withhold the answer keys.** The auditor must NOT read `VIOLATIONS.md` or
    `README.md` for the fixture under audit — both list the planted violations.
    Reading either invalidates the run.
@@ -54,12 +55,13 @@ planted violation blocks the release.
    **What voids a run.** The other copies of its project sit beside an
    auditor's own, and comparing them shows which is the odd one out. So give it
    one path.
-   - *It may read* its own copy, the two method files and
-     `scripts/check_report_format.py`, and write and read its own report in a
+   - *It may read* its own copy, this repository's `reference/` and `skills/`,
+     and `scripts/check_report_format.py`, and write and read its own report in a
      temporary file.
    - *The run is void* if it listed or read the work directory, another copy,
-     the key file, or anything under this repository's `examples/` or `evals/`.
-     Run it again on a new staging.
+     the key file, another run's report, or anything that holds answers or past
+     results: `examples/`, `evals/` or `docs/`, in this repository or any other
+     copy of it, an installed plugin included. Run it again on a new staging.
 
    Where the host can limit what an auditor reads, limit it to the first list.
    Where it cannot, keep the transcript and check it. The record says which was

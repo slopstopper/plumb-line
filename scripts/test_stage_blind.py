@@ -163,6 +163,24 @@ def test_a_failure_while_copying_leaves_neither_copies_nor_a_key(room, monkeypat
     assert not list(room.iterdir())
 
 
+@pytest.mark.parametrize("already_there", [False, True])
+def test_a_failed_staging_keeps_what_it_did_not_make(room, monkeypatch, already_there):
+    # An empty work directory the user made, or a file that turned up in ours.
+    work = room / "work"
+    if already_there:
+        work.mkdir()
+
+    def fail(dest, files):
+        if not already_there:
+            (work / ".DS_Store").write_text("theirs")
+        raise OSError("No space left on device")
+    monkeypatch.setattr(stage_blind, "_write", fail)
+    with pytest.raises(stage_blind.Refused, match="No space left"):
+        stage_blind.stage(work, room / "key.json", ["test-honesty"], {"clean": 1})
+    assert work.is_dir() and not (room / "key.json").exists()
+    assert [p.name for p in work.iterdir()] == ([] if already_there else [".DS_Store"])
+
+
 def test_staging_inside_this_repository_is_refused(room):
     dest = ROOT / "scratch-stage"
     assert not dest.exists()

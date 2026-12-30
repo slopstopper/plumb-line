@@ -21,8 +21,7 @@ import { calculateTotal } from "../engine/pricing.js";
 
 /**
  * Submit a payment request. This implementation is a stub (no real network call).
- * The response explicitly labels its amount as simulated and carries confidence < 1.
- * It is returned only while config.allowSimulatedOutput is true, the opt-in recorded
+ * The response is returned only while config.allowSimulatedOutput is true, the opt-in recorded
  * in config/priors.json; otherwise the simulated charge is refused.
  *
  * @param {number} subtotal
@@ -39,7 +38,7 @@ export function submitPayment(subtotal, currency, config) {
   const priced = calculateTotal(subtotal, currency, config);
 
   // In a real implementation this would make a network call.
-  // We return the locally-calculated total as a stub, and mark it clearly.
+  // We return the locally-calculated total as a stub.
   const transactionId = `stub-${Date.now()}`;
 
   // The inputs needed to reproduce this charge: source identity, record count,

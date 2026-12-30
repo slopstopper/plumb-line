@@ -41,10 +41,11 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   comment in the Python clean fixture named it as clean.
   `scripts/stage_blind.py` now stages the copies under neutral names in a random
   order and writes which is which to a separate file. The protocols use it, and
-  void a run that looked at another copy, since comparing them shows which is
-  which. A test fails if a file an auditor reads contains the word
-  "clean" or "broken". The clean examples' comments no longer advertise the
-  principle they keep, and the JS example's package name drops `-fixture`, so
+  void a run that looked at another copy or an answer key, since comparing the
+  copies shows which is which. A test fails if a file an auditor reads contains the word
+  "clean" or "broken". Both variants of a file now open with the same
+  header, where the clean ones advertised the principle they keep, and the JS
+  example's package name drops `-fixture`, so
   results on these examples are not strictly comparable with earlier ones. The
   v0.12.0 record says its runs were not blind in this way.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
