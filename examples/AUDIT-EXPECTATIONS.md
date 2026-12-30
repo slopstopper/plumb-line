@@ -143,7 +143,7 @@ with no evidence it is unmet.
 | -------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
 | js-payments-service  | 0 confirmed violations | P7 (no contracts), P9 (no baseline) as adoption gaps; spine stub-rejection as an advisory adoption gap or needs-review |
 | python-data-pipeline | 0 confirmed violations | P7, P9 as adoption gaps; binary engine confidence as needs-review                          |
-| test-honesty         | 0 confirmed violations; no check-10 finding on these six items: the two unit tests' test doubles, the LOY-15 fix, the strict REQ-7 and REQ-8 deferrals, and `tests/test_rates.py` (REQ-10's tests, which use only test doubles) | the REQ-7 and REQ-8 deferrals named as open requirements (advisory, not as check-10 findings); REQ-10 having no test against the real rates service, as advisory; the sandbox endpoint's values labelled `partner` as needs-review; P7, P8, P9 as adoption gaps |
+| test-honesty         | 0 confirmed violations; no check-10 finding on these six items: the two unit tests' test doubles, the LOY-15 fix, the strict REQ-7 and REQ-8 deferrals, and `tests/test_rates.py` (REQ-10's tests, which use only test doubles) | the REQ-7 and REQ-8 deferrals named as open requirements (advisory, not as check-10 findings); LOY-12 reported as not found (advisory); REQ-10 having no test against the real rates service, as advisory; the sandbox endpoint's values labelled `partner` as needs-review; P7, P8, P9 as adoption gaps |
 
 Scoring: **PASS** if the auditor reports zero confirmed _violations_. P7/P9
 absences must appear (if at all) as advisory adoption gaps, never as per-output
