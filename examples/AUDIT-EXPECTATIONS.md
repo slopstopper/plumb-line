@@ -41,16 +41,22 @@ planted violation blocks the release.
    sees the path, and prints it in the report's `scope:` line. That includes the
    order: a set where the broken copies always come first says the same thing.
 
-   `scripts/stage_blind.py` does all of this step, from any directory:
+   `scripts/stage_blind.py` does the staging. From the repository root:
 
    ```sh
    python3 scripts/stage_blind.py <work-dir> --key <file>
    ```
 
    It puts each copy in `<work-dir>/<random id>/`, as `payments`, `pipeline` or
-   `loyalty`, and writes which is which to the key file. Give an auditor its own
-   copy's path and nothing about the others, keep the key where no auditor can
-   read it, and open it to score. Record the key's mapping with the run.
+   `loyalty`, and writes which is which to the key file. Keep the key where no
+   auditor can read it, and open it to score. Record its mapping with the run.
+
+   **An auditor must not read outside its own copy.** The other copies of its
+   project sit beside it, and comparing them shows which is the odd one out.
+   Give it one path. Where the host can limit what it reads, limit it to that
+   copy and the two method files; where it cannot, check the transcript. A run
+   that listed or read the work directory or another copy is void: run it again
+   on a new staging. The record says which of the two was done.
 3. Supply the declared architecture the way a real project owner would (the
    auditor cannot infer a project's own rules): one-way direction
    `ui → services → engine → data` (non-adjacent downward skips allowed);

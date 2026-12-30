@@ -40,8 +40,10 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   runs worked in folders named `js-broken-1`, `py-clean` and so on, and a
   comment in the Python clean fixture named it as clean.
   `scripts/stage_blind.py` now stages the copies under neutral names in a random
-  order and writes which is which to a separate file; the protocols use it, and
-  a test fails if a staged file names its variant. The v0.12.0 record says its
+  order and writes which is which to a separate file. The protocols use it, and
+  void a run that read outside its own copy, since comparing the copies shows
+  which is which. A test fails if a file an auditor reads contains the word
+  "clean" or "broken". The v0.12.0 record says its
   runs did not have this.
 - **The SARIF adapter's import-linter parser is tested against 2.17** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints

@@ -10,16 +10,20 @@ variant: keep it where the auditor cannot read it, and open it to score.
 
 A copy holds the fixture's files at HEAD (git archive: an untracked
 node_modules is not the fixture), without VIOLATIONS.md and README.md and
-without any line containing "violation". Every date is the same, since
-only annotated files are rewritten and a newer date would mark them.
+without any line containing "violation". Every modification date is the same,
+since only annotated files are rewritten and a newer date would mark them.
+
+What this cannot hide is the set itself: two copies of a project are identical
+and one is not. An auditor must not read outside its own copy.
 
 The default is the release harness's set: two copies of each broken variant and
 one of each clean one. For Part 1b (remediate):
 
     ... --only js-payments-service --broken-runs 2 --clean-runs 0
 
-It refuses a work directory whose path says broken, clean or violation, that is
-not empty, or that sits in a checkout holding the answer keys.
+It refuses a path or a staged file that says broken, clean or violation, a work
+directory that is not empty, and a work directory or key file inside a checkout
+holding the answer keys.
 """
 import argparse
 import io
@@ -40,12 +44,9 @@ PROJECTS = {
     "test-honesty": "loyalty",
 }
 KEY_FILES = ("VIOLATIONS.md", "README.md")
-_PATH_TELL = re.compile(r"broken|clean|violation", re.I)
-# "clean" and "broken" are ordinary words in code, so in a file they count only
-# beside a word for the example, or as the folder of a named fixture.
-_TEXT_TELL = re.compile(
-    r"violation|\b(?:clean|broken)[ /_-]+(?:fixture|variant|example|twin|tree|copy)"
-    r"|\b(?:" + "|".join(map(re.escape, PROJECTS)) + r")/(?:clean|broken)\b", re.I)
+# Either word on its own, wherever it is: no fixture needs them, and a pattern for
+# the telling uses would miss the next way of saying it. "cleanup" is not one.
+_TELL = re.compile(r"violation|(?<![a-z])(?:broken|clean)(?![a-z])", re.I)
 
 
 class Refused(Exception):
@@ -59,7 +60,7 @@ def strip(data):
 
 def tells(text):
     """The lines that say which variant the text belongs to."""
-    return [line.strip() for line in text.splitlines() if _TEXT_TELL.search(line)]
+    return [line.strip() for line in text.splitlines() if _TELL.search(line)]
 
 
 def _git(*args):
@@ -67,7 +68,7 @@ def _git(*args):
 
 
 def _copy(fixture, variant):
-    """The staged files of one variant, as {relative path: (bytes, executable)}."""
+    """The staged files of one variant, as {relative path: bytes}."""
     files = {}
     with tarfile.open(fileobj=io.BytesIO(_git("archive", "--format=tar", f"HEAD:examples/{fixture}/{variant}"))) as tar:
         for member in tar:
@@ -79,23 +80,33 @@ def _copy(fixture, variant):
             left = tells(data.decode("utf-8", "replace")) + tells(member.name)
             if left:
                 raise Refused(f"{fixture}/{variant}/{member.name} says which variant it is: {left[0]}")
-            files[member.name] = (data, bool(member.mode & 0o100))
+            files[member.name] = data
     if not files:
         raise Refused(f"no committed files for {fixture}/{variant}")
     return files
 
 
+def _write(dest, files):
+    for rel, data in files.items():
+        path = dest / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
 def _check(work, key):
-    said = _PATH_TELL.search(str(work))
+    said = _TELL.search(str(work))
     if said:
         raise Refused(f"the work directory's path says {said.group(0)!r}, which the auditor would see: {work}")
-    for up in (work, *work.parents):
-        if (up / "examples" / "AUDIT-EXPECTATIONS.md").exists():
-            raise Refused(f"the work directory is inside a checkout that holds the answer key: {up}")
+    for what, path in (("work directory", work), ("key file", key)):
+        for up in (path, *path.parents):
+            if (up / "examples" / "AUDIT-EXPECTATIONS.md").exists():
+                raise Refused(f"the {what} is inside a checkout that holds the answer key: {up}")
     if work.exists() and (not work.is_dir() or any(work.iterdir())):
         raise Refused(f"the work directory is not empty: {work}")
     if key.is_relative_to(work):
         raise Refused("the key file is inside the work directory, where the auditor could read it")
+    if work.is_relative_to(key):
+        raise Refused(f"the key file's path is a parent of the work directory: {key}")
     if key.exists():
         raise Refused(f"the key file already exists: {key}")
 
@@ -108,25 +119,27 @@ def stage(work, key, fixtures, runs):
     if not wanted:
         raise Refused("nothing to stage: both run counts are 0")
     date = int(_git("log", "-1", "--format=%ct"))
-    mapping = {}
-    for fixture, variant, files in wanted:
-        # Random, so neither the name nor the listing order carries the variant.
-        name = secrets.token_hex(4)
-        while name in mapping:
-            name = secrets.token_hex(4)
-        dest = work / name / PROJECTS[fixture]
-        for rel, (data, executable) in files.items():
-            path = dest / rel
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-            path.chmod(0o755 if executable else 0o644)
-        mapping[name] = {"fixture": fixture, "variant": variant, "path": str(dest)}
+    commit = _git("rev-parse", "HEAD").decode().strip()
+    # Random names and a random order of writing: a listing, or the creation
+    # times, would otherwise carry the variant.
+    secrets.SystemRandom().shuffle(wanted)
+    names = set()
+    while len(names) < len(wanted):
+        names.add(secrets.token_hex(4))
+    mapping = {name: {"fixture": f, "variant": v, "path": str(work / name / PROJECTS[f])}
+               for name, (f, v, _) in zip(names, wanted)}
+    # The key first, so a failure cannot leave copies nobody can tell apart.
+    # Sorted by id, so its order says nothing either.
+    try:
+        key.parent.mkdir(parents=True, exist_ok=True)
+        with key.open("x", encoding="utf-8") as f:
+            f.write(json.dumps({"commit": commit, "runs": dict(sorted(mapping.items()))}, indent=2) + "\n")
+    except OSError as e:
+        raise Refused(f"cannot write the key file: {e}") from e
+    for run, (_, _, files) in zip(mapping.values(), wanted):
+        _write(Path(run["path"]), files)
     for path in work.rglob("*"):
         os.utime(path, (date, date))
-    key.parent.mkdir(parents=True, exist_ok=True)
-    # Sorted by id, so the file's order says nothing either.
-    record = {"commit": _git("rev-parse", "HEAD").decode().strip(), "runs": dict(sorted(mapping.items()))}
-    key.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return sorted(run["path"] for run in mapping.values())
 
 
@@ -147,7 +160,7 @@ def main(argv=None):
         print(f"stage_blind: {e}", file=sys.stderr)
         return 1
     print("\n".join(paths))
-    print("Open the key file only to score. Do not give its path to an auditor.")
+    print("Open the key file only to score. An auditor gets one path, and must not read outside it.")
     return 0
 
 

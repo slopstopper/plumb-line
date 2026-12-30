@@ -58,13 +58,14 @@ it — run the blind-validation protocol this repo scores Claude against:
    directory must be outside the repository**, and the script refuses one that
    is not: a fixture staged inside leaves the agent one relative path away from
    `examples/`' answer keys, silently inflating a pass. Keep the key file where
-   the agent cannot read it.
+   the agent cannot read it, and the agent out of the other copies: comparing
+   them shows which is which, so a run that did is void.
 2. Give the agent only: the two required-reading files above, the staged
-   fixture, and the declared-architecture paragraph from the matching
-   [`evals/audit-*/prompt.md`](../evals/) — it carries the architecture
-   verbatim and no answer key. (There is none for `test-honesty`; its
-   declaration is in `AUDIT-EXPECTATIONS.md` step 3, for you to pass on.)
-   **Withhold
+   copy, and the declaration for its project from `AUDIT-EXPECTATIONS.md`
+   step 3, pasted as text. The `payments` and `pipeline` one is also in
+   [`evals/audit-py-clean/prompt.md`](../evals/audit-py-clean/prompt.md), the
+   same in all four cases; do not give the agent that file or its path, which
+   names a variant. **Withhold
    [`examples/AUDIT-EXPECTATIONS.md`](../examples/AUDIT-EXPECTATIONS.md)
    from the agent** — it contains the expected findings; you read it only
    when scoring.

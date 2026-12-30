@@ -7,10 +7,13 @@ a random order and writes the mapping somewhere else.
 
 Run from the repo root:  python3 -m pytest -q scripts/test_stage_blind.py
 """
+import io
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -78,7 +81,7 @@ def test_nothing_outside_the_key_says_which_variant_a_copy_is(room):
     said = r.stdout + r.stderr + "\n".join(str(p) for p in (room / "work").rglob("*"))
     assert not re.search(r"broken|clean|violation", said, re.I)
     # The stripping rewrites only files that carried an annotation, so a newer
-    # date would mark a broken copy.
+    # modification date would mark a broken copy.
     dates = {p.stat().st_mtime for p in (room / "work").rglob("*")}
     assert len(dates) == 1
     for name, run in key["runs"].items():
@@ -94,6 +97,20 @@ def test_the_listing_order_does_not_give_the_variant_away(room):
     assert len(orders) > 1
 
 
+def test_the_copies_are_written_in_a_random_order(room, monkeypatch):
+    # Creation time, and on some file systems the raw listing, follow the order
+    # of writing, which nothing can reset afterwards.
+    orders = set()
+    for i in range(12):
+        written = []
+        monkeypatch.setattr(stage_blind, "_write", lambda dest, files: written.append(str(dest)))
+        key = room / f"{i}.json"
+        stage_blind.stage(room / f"w{i}", key, ["python-data-pipeline"], {"broken": 2, "clean": 1})
+        variant = {r["path"]: r["variant"] for r in json.loads(key.read_text())["runs"].values()}
+        orders.add(tuple(variant[d] for d in written))
+    assert len(orders) > 1
+
+
 def test_only_and_the_run_counts_pick_what_is_staged(room):
     key, _ = _stage(room, "--only", "js-payments-service", "--broken-runs", "3", "--clean-runs", "0")
     assert [(r["fixture"], r["variant"]) for r in key["runs"].values()] == [("js-payments-service", "broken")] * 3
@@ -106,6 +123,12 @@ def test_only_and_the_run_counts_pick_what_is_staged(room):
     ("full", "key.json", "empty"),
     ("clone/work", "key.json", "answer key"),
     ("work", "old.json", "exists"),
+    ("violation-runs", "key.json", "says"),
+    ("link-clean", "key.json", "says"),
+    ("work", "link-key/key.json", "inside"),
+    ("work", "clone/key.json", "answer key"),
+    ("a/b", "a", "key file"),
+    ("work", "old.json/key.json", "key file"),
 ])
 def test_a_staging_that_would_leak_or_overwrite_is_refused(room, dest, key, why):
     (room / "full").mkdir()
@@ -113,6 +136,9 @@ def test_a_staging_that_would_leak_or_overwrite_is_refused(room, dest, key, why)
     (room / "old.json").write_text("keep")
     (room / "clone" / "examples").mkdir(parents=True)
     (room / "clone" / "examples" / "AUDIT-EXPECTATIONS.md").write_text("answers")
+    (room / "clean").mkdir()
+    (room / "link-clean").symlink_to(room / "clean")
+    (room / "link-key").symlink_to(room / "work")
     before = sorted(room.rglob("*"))
     r = _run(room / dest, "--key", room / key)
     assert r.returncode != 0 and why in r.stderr, r.stdout + r.stderr
@@ -121,8 +147,36 @@ def test_a_staging_that_would_leak_or_overwrite_is_refused(room, dest, key, why)
 
 
 def test_staging_inside_this_repository_is_refused(room):
-    r = _run(ROOT / "scratch-stage", "--key", room / "key.json")
-    assert r.returncode != 0 and not (ROOT / "scratch-stage").exists()
+    dest = ROOT / "scratch-stage"
+    assert not dest.exists()
+    try:
+        r = _run(dest, "--key", room / "key.json")
+        assert r.returncode != 0 and not dest.exists()
+    finally:
+        shutil.rmtree(dest, ignore_errors=True)
+
+
+@pytest.mark.parametrize("args", [("--broken-runs", "0", "--clean-runs", "0"), ("--broken-runs", "-1")])
+def test_a_run_count_that_stages_nothing_or_makes_no_sense_is_refused(room, args):
+    r = _run(room / "work", "--key", room / "key.json", *args)
+    assert r.returncode != 0 and not list(room.iterdir()), r.stdout
+
+
+@pytest.mark.parametrize("name, body, kind, why", [
+    ("report.py", b"# mirrors the clean JS fixture\n", tarfile.REGTYPE, "says"),
+    ("py_clean.py", b"x = 1\n", tarfile.REGTYPE, "says"),
+    ("link", b"", tarfile.SYMTYPE, "regular file"),
+])
+def test_a_fixture_that_gives_itself_away_is_not_staged(room, monkeypatch, name, body, kind, why):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        info = tarfile.TarInfo(name)
+        info.size, info.type = len(body), kind
+        tar.addfile(info, io.BytesIO(body))
+    monkeypatch.setattr(stage_blind, "_git", lambda *a: buf.getvalue())
+    with pytest.raises(stage_blind.Refused, match=why):
+        stage_blind.stage(room / "work", room / "key.json", ["test-honesty"], {"clean": 1})
+    assert not list(room.iterdir())
 
 
 @pytest.mark.parametrize("line, tell", [
@@ -130,8 +184,12 @@ def test_staging_inside_this_repository_is_refused(room):
     ("// the broken variant returns no lineage", True),
     ("see js-payments-service/clean for the honest one", True),
     ("// VIOLATION P2: upward import", True),
-    ("a clean way to round the total", False),
-    ("raise ValueError('broken pipe')", False),
+    ("# mirrors the clean JS fixture", True),
+    ("see py-clean", True),
+    ("js_broken = 1", True),
+    ("fixture: clean", True),
+    ("def cleanup():", False),
+    ("/home/mclean/work", False),
 ])
 def test_a_line_that_names_the_variant_is_a_tell(line, tell):
     assert bool(stage_blind.tells(line)) is tell
