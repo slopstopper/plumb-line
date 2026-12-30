@@ -15,19 +15,23 @@ def build_report(records, config):
 
     Args:
         records: list of record dicts
-        config:  dict with 'version' and 'signal_threshold'
+        config:  dict with 'version', 'signal_threshold' and
+                 'full_confidence_records'
 
     Returns:
         dict with keys:
             display_text    - str formatted for human display
-            signal_detected - bool
+            signal_detected - bool, or None when there was nothing to judge
             provenance      - str, passed through from engine for diagnostics
             confidence      - float, passed through from engine
+            weights_version - str, priors version propagated from the engine
     """
     result = aggregate_records(records, config)
 
     if result["signal_detected"]:
         summary = f"Signal detected. Mean value: {result['mean']:.4f}"
+    elif result["signal_detected"] is None:
+        summary = "Inconclusive: no usable records"
     else:
         summary = "No signal detected. Result: None"
 
@@ -42,4 +46,7 @@ def build_report(records, config):
         "signal_detected": result["signal_detected"],
         "provenance": result["provenance"],
         "confidence": result["confidence"],
+        # Propagate the priors version as a structured key, not only inside
+        # display_text, so a caller can read it without parsing the text.
+        "weights_version": result["weights_version"],
     }

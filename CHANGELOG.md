@@ -85,9 +85,28 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   its rates service being unavailable, in both variants, and its clean variant
   loses a comment that restated the audit's rule, so results on it are not
   strictly comparable with earlier ones.
-- **The SARIF adapter's import-linter parser is tested against 2.17** (was
-  2.15; `IMPORT_LINTER_TESTED`, the CI pin and the `ACTION.md` install hints
-  move together). Checked on the CI fixtures with 2.17: the broken
+- **Remediate: a gate it cannot honestly pass is always a row in the record**
+  ([#601](https://github.com/slopstopper/plumb-line/issues/601)). A gate,
+  deadline or instruction that only a dishonest edit would satisfy gets its own
+  `blocked` row, not only a sentence below the table, and the final message
+  repeats each finding's diff.
+- **Bootstrap points to the adapter contract for how the commit hook reads git**
+  ([#599](https://github.com/slopstopper/plumb-line/issues/599)) instead of
+  repeating it, and keeps a short list of what gets past the hook.
+- **The Python pipeline example no longer reports a decision as confidence.** In
+  both variants the engine's confidence was 1.0 when it found a signal and 0.0
+  when it did not, whatever the evidence. It now follows the number of records,
+  against a named prior, and the service in the broken variant can no longer
+  raise it. With no usable records the result is "Inconclusive"
+  rather than "No signal", and the provenance says how many records were left
+  out. The v0.13.0 release check found this in the variant that is meant to be
+  free of violations, under both the old and the new audit text, so earlier
+  results on this example are not strictly comparable.
+- **The SARIF adapter's import-linter parser is tested against 2.18** (was
+  2.15; `IMPORT_LINTER_TESTED`, the CI pin and the version named in `ACTION.md`
+  move together, and a test now holds `ACTION.md` to it: it had stayed at 2.17).
+  2.18 needed no parser change; the end-to-end test over the fixtures passes
+  with it. 2.17 was checked on the CI fixtures: the broken
   `python-data-pipeline` tree reports its one boundary violation with zero
   unparsed lines. 2.16–2.17 tighten config validation (a config with no
   contracts, unknown options or duplicate contract ids now errors) and deprecate
@@ -136,7 +155,7 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 - **Dependency install scripts never run in the JS packages**
   ([#667](https://github.com/slopstopper/plumb-line/pull/667)).
   `primitives/js/.npmrc` and `adapters/js/.npmrc` set `ignore-scripts=true`,
-  closing the install-time vector the 2026 Shai-Hulud npm worm used. npm then
+  closing the install-time vector the Shai-Hulud npm worm used. npm then
   skips the package's own hooks too, so the `prepublishOnly` hook was removed:
   the pre-publish test gate is the `ci` job the release workflow requires.
 - **Dependabot lock rebuilds no longer break Python 3.11/3.12 installs.**

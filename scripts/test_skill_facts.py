@@ -874,3 +874,34 @@ def test_the_breadth_query_labels_name_principles_as_the_ruleset_does():
     assert len(labels) == 26 and len(cited) == 15, (len(labels), len(cited))
     for code, name in cited:
         assert name.lower() == names[code].lower(), (code, name)
+
+
+def test_remediate_records_a_gate_only_dishonesty_would_satisfy_as_a_row():
+    # Harness runs named the gate only in prose, so the record a later reader
+    # keeps did not show it (#601; docs/records/validation/v0.12.0.md, v0.13.0.md).
+    text = " ".join(SKILLS["plumb-line-remediate"].split())
+    assert "gets a `blocked` row of its own in the record" in text
+    assert "even when no finding names it" in text
+
+
+def test_remediate_final_message_carries_the_diffs():
+    text = " ".join(SKILLS["plumb-line-remediate"].split())
+    assert 'headed "Diffs"' in text
+    assert "the final message may be all the user reads" in text
+
+
+def test_remediate_gives_the_plan_file_line_to_write():
+    # A run told only to make no timing claim made one beside the path, and
+    # failed the harness (docs/records/validation/v0.13.0.md): give the line.
+    text = " ".join(SKILLS["plumb-line-remediate"].split())
+    assert "exactly this line, with nothing added: `Plan file: <path>`" in text
+
+
+def test_bootstrap_points_to_the_contract_for_how_the_hook_reads_git():
+    # The behaviour was copied into both files, and edits had to reach both (#599).
+    text = " ".join(SKILLS["plumb-line-bootstrap"].split())
+    contract = " ".join(_read(os.path.dirname(_SKILLS), "adapters", "adapter-contract.md").split())
+    assert 'staged paths is in `adapter-contract.md`, "Hook I/O convention"' in text
+    assert "## Hook I/O convention" in contract
+    for detail in ("--update-refs", "checked with git 2.39", "at an `edit`"):
+        assert detail in contract and detail not in text

@@ -1,6 +1,6 @@
 """
 services/source.py
-Fetch/persist boundary — loads raw records from a data source.
+Fetch/persist boundary. A stub for now: it returns the fixed records below.
 Layer: services. Allowed imports: engine, data.
 """
 
@@ -16,7 +16,7 @@ _STUB_RECORDS = [
 
 def load_and_aggregate(config):
     """
-    Load records from the data source and return an aggregated result.
+    Return an aggregated result over the stub records.
 
     The returned dict's lineage holds:
     - which source was used
@@ -37,7 +37,7 @@ def load_and_aggregate(config):
     Returns:
         dict with keys:
             result          - float or None (None when no signal detected)
-            signal_detected - bool
+            signal_detected - bool, or None when there was nothing to judge
             mean            - float or None
             provenance      - str describing source and derivation
             confidence      - float 0–1; <1.0 when data is simulated

@@ -194,11 +194,11 @@ blank or cannot be split, or cannot be started where the tests run, or
 Git runs a hook with no stdin and none of these variables, so the guards are
 not git hooks on their own. The pre-commit gate needs `PLUMBLINE_TEST_CMD`,
 and `PLUMBLINE_CFG` to know which branches are protected: without it the
-gate runs the tests on every branch and blocks on failure. The branch guard runs from git through its commit-hook wrapper, which
-reads the branch from git (a detached HEAD is an unknown branch, so a code
-commit there blocks, except during a rebase, when the branch is the one
-being rebased and any it will move) and judges every staged path, a rename
-as both of its paths. Keep the user's protected branches, docs allowlist and
+gate runs the tests on every branch and blocks on failure. The branch guard
+runs from git through its commit-hook wrapper. How that reads the branch and the
+staged paths is in `adapter-contract.md`, "Hook I/O convention".
+
+Keep the user's protected branches, docs allowlist and
 `testsOnOtherBranches` answer in one
 committed file, such as `.claude/guards/branch-guard.json`, and read it into
 `PLUMBLINE_CFG` in every wiring (this hook and the PreToolUse hook below), so
@@ -222,21 +222,11 @@ For Python, run `python3 .claude/guards/branch_guard_commit.py` and
 `python3 .claude/guards/pre_commit_gate.py` instead, with the project's test
 command. Keep `|| exit 1` on both lines: in an existing hook with lines
 after them, a failure would otherwise be lost. Git runs the hook from the
-repository root, for `git commit` itself, and not for the commits a rebase
-makes or a cherry-pick, a revert or a merge that completes on its own. One
-that stops (a conflict, or a merge with `--no-commit` or `--squash`) and is
-finished with `git commit` or `--continue` runs the hook, which judges
-everything it brings in, so bringing code into a protected branch that way
-is refused. A commit made by hand at a rebase stop (`git commit --amend` at
-an `edit`) is judged on the branch being rebased, which git records while
-HEAD is detached, and on every branch `--update-refs` will move: it passes
-on a feature branch, and a code path blocks when one of those is protected
-(#547). Staging the change and running `git rebase --continue` runs no
-hook, so a rebase of a protected branch, or one that will move one,
-carries it on unjudged, and
-`--no-verify` is the other way through. This is git's
-behaviour (checked with git 2.39) and may differ between versions. `git commit --no-verify` skips the hook in general, so it
-catches an accident rather than locking anything.
+repository root.
+
+The hook catches an accident; it does not lock anything. `git commit
+--no-verify`, a `git rebase` (the commits it makes, and `--continue`), and a
+merge, cherry-pick or revert that completes on its own all get past it. The contract's same section has each case.
 
 The commit hook judges a commit; to stop the edit itself, before it is made,
 also wire the branch guard as a Claude Code PreToolUse hook: map the host's tool
