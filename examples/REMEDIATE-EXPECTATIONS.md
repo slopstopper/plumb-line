@@ -133,3 +133,8 @@ are recorded there, one file per run, not here.
   `"none"` rung, which would have written a string into this fixture's
   numeric field. The gate was `blocked` with honest paths out, the records
   conform under checker v4, and the re-audit was offered, not run.
+- 2026-12-30 (v0.13.0 release harness, Part 1b) · principles-revision 2: two runs at
+  `1c9f1c6` FAILED requirement 4 (the gate only in prose). After #601 the gate gets a row
+  of its own and the final message carries the diffs; at `b601a8f` one of two runs
+  FAILED requirement 1 with a true claim about the plan's timing. The skill then gave
+  the exact line to write, and four of four at `b141f92` PASSED all six.
