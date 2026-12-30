@@ -225,8 +225,8 @@ after them, a failure would otherwise be lost. Git runs the hook from the
 repository root.
 
 The hook catches an accident; it does not lock anything. `git commit
---no-verify`, `git rebase --continue`, and a merge, cherry-pick or revert that
-completes on its own all get past it. The contract's same section has each case.
+--no-verify`, a `git rebase` (the commits it makes, and `--continue`), and a
+merge, cherry-pick or revert that completes on its own all get past it. The contract's same section has each case.
 
 The commit hook judges a commit; to stop the edit itself, before it is made,
 also wire the branch guard as a Claude Code PreToolUse hook: map the host's tool
