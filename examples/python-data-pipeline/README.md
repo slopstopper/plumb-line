@@ -49,8 +49,8 @@ ui → services → engine → data
 
 This is a minimal **shape-demonstrator**, not a full application. It adopts only
 the principles it teaches: **P2** one-way layering, **P3** provenance and
-confidence on outputs, **P5** named assumptions, **P8** recorded lineage, and
-the **spine**, null results count.
+confidence on outputs, **P4** labelled stand-ins, **P5** named assumptions,
+**P8** recorded lineage, and the **spine**, null results count.
 
 The **service layer is the lineage-bearing output**: `services/source.py` records
 the full lineage (source, record count, field names, config version). The

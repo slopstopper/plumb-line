@@ -207,8 +207,8 @@ Approving this ADR's text approves them.
   "user" for whoever is in the conversation, which is who plumb-line means.
   "End users" are the people who use what is being built. "Owner" is only
   whoever has the right to decide something.
-- **2026-12-30: who may write the opt-in.** *Decided by the owner.* Item (a)
-  stands: the opt-in is recorded at the output, and a request is its reason.
+- **2026-12-30: who may write the opt-in.** *Decided by the owner, recorded
+  here.* Item (a) stands: the opt-in is recorded at the output, and a request is its reason.
   An agent may write it when the user explicitly asks for the stand-in in that
   output. It says on whose instruction, and the stand-in stays labelled there.
   A general request, such as "make it work", is not enough. If someone else

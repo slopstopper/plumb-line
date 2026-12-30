@@ -11,7 +11,9 @@ regressions. See `../README.md` for the incident being modeled.
 | P3 | all tool returns | Laundered uncertainty — no provenance or confidence travels with any result; the report cannot say what it rests on |
 | P6 | whole file | Overstated maturity — nothing distinguishes `current` tools from `stub` ones, so the tool surface overstates the tool reality |
 
-The `instrumented/` variant resolves the P3/P4 findings via the provenance
-primitive and is the corrective-action half of the demo. It deliberately keeps
-the stubs (labelling a stand-in does not delete it) — a maturity label
-per tool (P6) would be the next step in a real adoption, not shown here.
+The `instrumented/` variant resolves the P3 finding and the labelling half of
+P4 via the provenance primitive, and is the corrective-action half of the demo.
+It records no opt-in for the stubs that still reach its health summary, so that
+half of P4 stays open. It deliberately keeps the stubs (labelling a stand-in
+does not delete it) — a maturity label per tool (P6) would be the next step in
+a real adoption, not shown here.

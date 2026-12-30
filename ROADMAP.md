@@ -292,8 +292,9 @@ Version themes for the near-term releases, and the GitHub issues under each.
   for the person talking to the agent (GH #643). Weighed in a brainstorm and
   decided by the owner as text before any sweep. ADR-0023 records the
   decision; the rung keeps its wire value. Added on 2026-12-30 (owner
-  decision), after the first non-Claude validation run: neutral names for the
-  staged fixtures (GH #742, #741) and check 10's open text (GH #744, #539).
+  decision), after the first non-Claude validation run: fixtures that do not
+  tell the auditor which variant they are (GH #742, #741) and check 10's open
+  text (GH #744, #539).
 
 - **v0.14.0 — See the cheat** (detection) · *created 2026-10-03 (owner
   decision), from spike round 3 (GH #462).* The audit and the Action see the

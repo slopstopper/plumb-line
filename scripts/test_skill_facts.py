@@ -755,7 +755,8 @@ def test_a_test_doubles_data_is_labelled_mock_never_real(parts):
 
 def test_the_ruleset_template_says_who_records_the_opt_in():
     text = " ".join(_read(_ROOT, "reference", "ruleset-template.md").split())
-    assert "by whoever owns the output. A request for the stand-in is the reason for the opt-in, not the opt-in itself." in text
+    assert "by whoever owns the output. A request for the stand-in is the reason for the opt-in, not the opt-in itself; " \
+        "on the user's explicit ask, an agent may write it, saying on whose instruction." in text
 
 
 def test_audit_catalogue_uses_the_revision_2_class_names():

@@ -48,8 +48,8 @@ ui → services → engine → data
 
 This is a minimal **shape-demonstrator**, not a full application. It adopts only
 the principles it teaches: **P2** one-way layering, **P3** provenance +
-confidence on outputs, **P5** named assumptions, and the **P8** lineage thread
-(`weightsVersion`) end-to-end.
+confidence on outputs, **P4** labelled stand-ins, **P5** named assumptions, and
+the **P8** lineage thread (`weightsVersion`) end-to-end.
 
 It deliberately does **not** adopt **P7** (a versioned, validated output
 contract module) or **P9** (a pinned golden baseline) — both would bloat a
