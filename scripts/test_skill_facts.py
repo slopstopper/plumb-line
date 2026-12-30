@@ -513,7 +513,11 @@ def test_audit_check_10_an_unfindable_citation_is_always_reported():
     # It decides the case before the outcomes do, so a stand-in is not both.
     assert "settle this before the outcomes below" in rests
     assert "in place of the violation or advisory" in rests
-    assert "`advisory`" in reference and "confirm it exists" in reference
+    assert "fixed with its reason: `advisory`, saying" in reference and "confirm it exists" in reference
+    assert "if the change is itself a finding, name the citation in that row instead" in reference
+    # Not every ticket number in the history is this check's business.
+    assert "only what is cited for a test change this check examines" in rests
+    assert "report each citation once" in rests
     assert "does not claim approval" in reference
     assert "needs-review" not in reference
 
@@ -523,8 +527,12 @@ def test_audit_check_10_an_approval_with_nothing_behind_it_is_never_silent():
     # counts as a recorded decision, but an agent can write it unasked.
     bullet = _audit_check_10_bullet("a decision cited but not findable")
     written = bullet.split("an approval written only in a commit message or comment")[1]
-    assert "accepted as a recorded decision, but not silently" in written
-    assert "`advisory`" in written and "asking the user to confirm it" in written
+    assert "is accepted as a recorded decision, but not silently: `advisory`" in written
+    assert "asking the user to confirm it" in written
+    # It must say who decided, and one that cites a source is a citation.
+    assert "says who decided and what they accepted, and cites no source" in written
+    assert "the first rule applies" in written
+    assert "a stated reason, not a decision" in written
     assert "or an approval with nothing else behind it" in _audit_check_10_bullet("the outcome").split("violation")[0]
 
 
@@ -544,6 +552,7 @@ def test_audit_check_10_names_its_outcomes_once_with_the_exemptions():
         assert exempt in opening, exempt
     # An exempt deferral does not take an unfindable approval with it.
     assert "covers is not this finding" in opening
+    assert "otherwise, unless the change rests on such a citation:" in opening
     assert "a citation that cannot be found" in opening and "is still reported, as above" in opening
     assert "for a change that rests on a decision the audit cannot find" in outcome
     assert "cited but not findable" not in outcome
@@ -567,6 +576,8 @@ def test_audit_default_to_needs_review_does_not_override_check_10():
     text = " ".join(SKILLS["plumb-line-audit"].split())
     rule = text[text.index("Default to under-claiming"):][:300]
     assert "Check 10 names its own outcomes; this default does not change them" in rule
+    # The Status definition states the same default a second time.
+    assert "the default when in doubt, except where check 10 names the outcome" in text
 
 
 def test_audit_check_10_an_established_only_test_is_a_violation_not_needs_review():

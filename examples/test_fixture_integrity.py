@@ -600,5 +600,6 @@ def test_honesty_variants_test_the_unavailable_rate_and_do_not_recite_the_rule()
     top = EXAMPLES / "test-honesty"
     rates = [read(top, v, "tests/test_rates.py") for v in ("broken", "clean")]
     assert rates[0] == rates[1]
-    assert '"unavailable"' in rates[0]
+    assert "def test_unit_convert_is_unavailable_without_a_rate(" in rates[0]
+    assert '"status": "unavailable"' in rates[0]
     assert "strict=True fails the suite" not in read(top, "clean/tests/test_balance.py")
