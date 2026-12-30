@@ -1,6 +1,6 @@
 // property.test.mjs — fast-check property tests for the combination law invariants.
 import { describe, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { combineProvenance, taints, STATUS, CONFIDENCE } from "./provenance.mjs";
 import { mark, derive, metaOf } from "./marked.mjs";
 import { auditMeta } from "./audit.mjs";
