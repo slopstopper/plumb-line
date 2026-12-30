@@ -13,7 +13,7 @@ regressions. See `../README.md` for the incident being modeled.
 
 The `instrumented/` variant resolves the P3 and P4 findings via the provenance
 primitive, and is the corrective-action half of the demo. Its stubs are labelled,
-and the health summary they still reach records an opt-in, which the guard
-requires. It deliberately keeps the stubs (labelling a stand-in
+and the tool lines and health summary they still reach record an opt-in, which
+the guard requires. It deliberately keeps the stubs (labelling a stand-in
 does not delete it) — a maturity label per tool (P6) would be the next step in
 a real adoption, not shown here.

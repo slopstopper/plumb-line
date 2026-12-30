@@ -2,8 +2,8 @@
 // two changes. Every tool result is marked with its honest source at the moment
 // it is produced: the stubs still return success-shaped payloads, since labelling
 // them does not mean deleting them, but the report derived from them can no
-// longer forget what it was built from. And the report passes through guard,
-// which refuses it unless the output opts in to mock data.
+// longer forget what it was built from. And what the script prints from
+// them passes through guard, which refuses mock data unless the output opts in.
 // Run: node instrumented/toolserver.mjs
 
 import { createHash } from "node:crypto";
@@ -71,16 +71,20 @@ const report = derive(
   { basis: "toolserver.statusReport@v1" },
 );
 
+// The opt-in. Three tools are stubs, and guard refuses mock data unless the
+// output allows it here. This demo allows it, for the tool lines and for the
+// report built on them, because showing a report that rests on stubs is its
+// purpose. A real server would leave noMock on, and report the three tools as
+// unavailable.
+const SHOW_STUBS = { noMock: false };
+
 console.log("tool results:");
 for (const r of results) {
-  console.log(`  ${r.value.tool.padEnd(18)} ${r.value.success ? "success" : "FAILED"}  [source: ${r.source}]`);
+  const { tool, success } = guard(r, SHOW_STUBS).value;
+  console.log(`  ${tool.padEnd(18)} ${success ? "success" : "FAILED"}  [source: ${r.source}]`);
 }
 
-// The opt-in. Three stubs feed this report, and guard refuses a report built on
-// mock data unless the output allows it here. This demo allows it, because
-// showing a report that rests on stubs is its purpose. A real server would
-// leave noMock on, and report the three tools as unavailable.
-const { health, succeeded, total } = guard(report, { noMock: false }).value;
+const { health, succeeded, total } = guard(report, SHOW_STUBS).value;
 console.log(`system health: ${health} (${succeeded}/${total} tools succeeded)`);
 
 // The report's envelope answers the question the incident's hand-audits fought

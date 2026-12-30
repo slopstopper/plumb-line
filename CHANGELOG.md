@@ -36,9 +36,9 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   the simulated result without it.
 - **The toolserver demo records its opt-in**
   ([#750](https://github.com/slopstopper/plumb-line/issues/750)). The
-  instrumented variant labelled its stubs but printed a report built on them with
-  no opt-in, which P4 does not allow. It now passes the report through `guard`
-  with `noMock: false` and its reason, and prints the refusal it would get
+  instrumented variant labelled its stubs but printed their results, and a report
+  built on them, with no opt-in, which P4 does not allow. It now passes both
+  through `guard` with `noMock: false` and its reason, and prints the refusal it would get
   without that. Tests run the script with the opt-in removed, and check the
   transcripts in the README and the postmortem against the real output.
 - **Blind validation no longer tells the auditor which copy is broken**

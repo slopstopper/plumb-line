@@ -41,8 +41,8 @@ stubs did return success — but its envelope carries `derivedFromMock: true`,
 (re-deriving the report with `source: "real"`): `auditMeta` flags it as
 laundering, because taint cannot be overridden away.
 
-The stubs reach the health line only because the script opts in where it prints
-the report, with `guard(report, { noMock: false })` and a comment saying why. The
+The stubs reach the tool lines and the health line only because the script opts in
+where it prints them, with `guard` and `noMock: false`, and a comment saying why. The
 last lines show the same report without that opt-in: `guard` refuses it. This demo
 opts in because a report resting on stubs is what it is about. **Don't copy that
 into a real server**: leave the guard's default on, and report the stubbed tools as

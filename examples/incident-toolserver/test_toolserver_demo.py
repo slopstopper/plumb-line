@@ -57,12 +57,12 @@ def test_instrumented_run_flags_the_attempted_launder():
         "claiming the tainted report as 'real' must be flagged by auditMeta"
 
 
-def test_instrumented_report_is_refused_without_its_opt_in(tmp_path):
-    # P4 (#750): the opt-in is what lets the report out, so taking it away must
-    # stop the health line, not only change a comment.
+def test_instrumented_run_shows_no_stub_without_its_opt_in(tmp_path):
+    # P4 (#750): the opt-in is what lets the stubs' results out, in the tool
+    # lines and in the report built on them, so taking it away must stop both.
     source = (HERE / "instrumented/toolserver.mjs").read_text(encoding="utf-8")
-    assert source.count("guard(report, { noMock: false })") == 1
-    source = source.replace("guard(report, { noMock: false })", "guard(report)")
+    assert source.count("{ noMock: false }") == 1
+    source = source.replace("{ noMock: false }", "{}")
     index = (ROOT / "primitives/js/index.mjs").as_uri()
     source = source.replace("../../../primitives/js/index.mjs", index)
     script = tmp_path / "toolserver.mjs"
@@ -70,6 +70,8 @@ def test_instrumented_report_is_refused_without_its_opt_in(tmp_path):
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=30)
     assert result.returncode != 0
     assert "provenance refused: mock:" in result.stderr
+    assert "hash_text" in result.stdout, "a real result still gets out"
+    assert "spawn_worker" not in result.stdout
     assert "system health" not in result.stdout
 
 
@@ -79,13 +81,37 @@ def test_instrumented_run_shows_the_refusal():
     assert "provenance refused: mock:" in shown and "allowed" not in shown.splitlines()[1]
 
 
+def _gaps(published, out):
+    """The first published run of lines the output does not hold, or None. The
+    lines must follow each other as they do in the output, except at a "..."."""
+    at = 0
+    for part in "\n".join(published).split("..."):
+        lines = [ln.rstrip() for ln in part.strip("\n").splitlines() if ln.strip() or part.strip()]
+        while lines and not lines[-1]:
+            lines.pop()
+        if not lines:
+            continue
+        starts = [i for i in range(at, len(out) - len(lines) + 1) if out[i:i + len(lines)] == lines]
+        if not starts:
+            return lines
+        at = starts[0] + len(lines)
+    return None
+
+
 @pytest.mark.parametrize("doc", ["README.md", "docs/postmortems/mock-toolserver.md"])
-def test_published_transcripts_match_the_instrumented_run(doc):
+def test_published_transcripts_match_the_demo(doc):
     text = (ROOT / doc).read_text(encoding="utf-8")
-    out = [line.rstrip() for line in run("instrumented/toolserver.mjs").splitlines()]
-    blocks = [b for b in re.findall(r"^```\w*\n(.*?)^```$", text, re.M | re.S)
-              if "[source: mock]" in b or "attempted launder" in b or "without the opt-in:" in b]
-    published = "".join(b.split("$ node instrumented/toolserver.mjs\n")[-1] for b in blocks)
-    assert "same report without the opt-in:" in published, doc
-    wrong = [ln for ln in published.splitlines() if ln.strip() not in ("", "...") and ln.rstrip() not in out]
-    assert wrong == []
+    out = {v: [ln.rstrip() for ln in run(f"{v}/toolserver.mjs").splitlines()] for v in ("broken", "instrumented")}
+    blocks = []
+    for block in re.findall(r"^```\w*\n(.*?)^```$", text, re.M | re.S):
+        named = re.split(r"^\$ node (\w+)/toolserver\.mjs\n", block, flags=re.M)
+        if len(named) > 1:
+            blocks += zip(named[1::2], named[2::2])
+        elif "toolserver" not in block and re.search(r"spawn_worker|attempted launder|without the opt-in:", block):
+            blocks.append(("instrumented" if "[source:" in block or "spawn_worker" not in block else "broken", block))
+    assert {variant for variant, _ in blocks} == {"broken", "instrumented"}, doc
+    for variant, block in blocks:
+        assert _gaps(block.splitlines(), out[variant]) is None, (doc, variant)
+    # Nothing the script prints last is missing from the page.
+    last = [ln.rstrip() for ln in blocks[-1][1].splitlines() if ln.strip()][-1]
+    assert last == out["instrumented"][-1], doc

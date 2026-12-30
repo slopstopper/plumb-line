@@ -146,7 +146,7 @@ The claim is accepted; the taint is not cleared; the library's runtime
 checker flags the contradiction. There is no API for making a value forget
 that fake data went into it. That is the point of the library.
 
-The second change is a guard where the report leaves the program. By default it
+The second change is a guard where the results and the report leave the program. By default it
 refuses anything built on mock data. This demo opts in, in the code and with its
 reason, because a report resting on stubs is what it exists to show. Its last lines
 try the same report without the opt-in:
