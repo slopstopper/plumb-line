@@ -25,8 +25,15 @@ def load_and_aggregate(config):
     - the field names present in the records
     - the config version used for aggregation
 
+    The records are simulated, so the result is returned only while the config
+    records the opt-in, allow_simulated_output.
+
     Args:
-        config: dict with 'version' (str) and 'signal_threshold' (float)
+        config: dict with 'version' (str), 'signal_threshold' (float),
+                'stub_confidence' (float) and 'allow_simulated_output' (bool)
+
+    Raises:
+        RuntimeError: the config does not opt in to simulated output
 
     Returns:
         dict with keys:
@@ -39,6 +46,9 @@ def load_and_aggregate(config):
             lineage         - dict recording the inputs used to produce this result
             weights_version - str
     """
+    if config.get("allow_simulated_output") is not True:
+        raise RuntimeError("simulated result refused: allow_simulated_output is not true in the config")
+
     records = list(_STUB_RECORDS)
     aggregated = aggregate_records(records, config)
 

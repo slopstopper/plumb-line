@@ -15,6 +15,8 @@ test of the audit skill. Run with: `pytest -q examples/test_fixture_integrity.py
 import os
 import re
 import subprocess
+import sys
+import tomllib
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parent
@@ -111,6 +113,56 @@ def test_py_p8_lineage_present_in_clean_absent_in_broken():
         "clean PY services/source.py must record a lineage field (P8)"
     assert "lineage" not in broken, \
         "broken PY services/source.py should drop lineage (the planted P8 violation)"
+
+
+# --- the stand-in opt-in (P4, revision 2) -------------------------------------
+# Both clean services return labelled stub data, so each records its opt-in in
+# config, and refuses the output without it. The JS half is behavioural too, in
+# test_js_fixture_loads.py, where CI fails on a skip for want of node.
+
+_PY_CALL = """
+import json, sys
+from src.services.source import load_and_aggregate
+print(json.dumps(load_and_aggregate(json.loads(sys.argv[1]))))
+"""
+
+
+def _run_py_clean(config):
+    import json
+    return subprocess.run([sys.executable, "-B", "-c", _PY_CALL, json.dumps(config)],
+                          cwd=PY / "clean", capture_output=True, text=True, timeout=60)
+
+
+def test_py_clean_returns_simulated_data_only_with_the_recorded_opt_in():
+    import json
+    config = tomllib.loads(read(PY, "clean/config/priors.toml"))
+    assert config["allow_simulated_output"] is True
+    allowed = _run_py_clean(config)
+    assert allowed.returncode == 0, allowed.stderr
+    assert json.loads(allowed.stdout)["data_status"] == "simulated"   # opted in, still labelled
+    without = {k: v for k, v in config.items() if k != "allow_simulated_output"}
+    for refused in (without, {**config, "allow_simulated_output": False},
+                    {**config, "allow_simulated_output": "false"}):
+        result = _run_py_clean(refused)
+        assert result.returncode != 0 and "allow_simulated_output" in result.stderr, refused
+
+
+# --- answer keys name the finding class (ADR-0023, section 5) ------------------
+
+
+def test_incident_answer_keys_open_each_row_with_its_finding_class():
+    classes = {
+        "incident-loadsheet": {"P5": ["Hardcoded assumption"], "P3": ["Laundered uncertainty"],
+                               "P1": ["Layer violation"]},
+        "incident-toolserver": {"P4": ["Escaped stand-in", "Escaped stand-in"],
+                                "P3": ["Laundered uncertainty"], "P6": ["Overstated maturity"]},
+    }
+    for fixture, expected in classes.items():
+        rows = re.findall(r"^\| (P[1-9]) \| [^|]+ \| ([^|]+) \|$",
+                          read(EXAMPLES, fixture, "broken/VIOLATIONS.md"), re.M)
+        assert len(rows) == sum(map(len, expected.values())), (fixture, rows)
+        for code, text in rows:
+            assert text.startswith(expected[code][0]), (fixture, code, text[:60])
 
 
 # --- ratchet-adoption fixture (#119) -----------------------------------------

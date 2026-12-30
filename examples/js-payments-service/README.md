@@ -38,6 +38,7 @@ ui → services → engine → data
 
 - **One-way imports:** each layer only imports from the layer below it. `data` imports nothing.
 - **Provenance + confidence on outputs:** every output object carries `provenance` (a string describing how the value was derived) and `confidence` (a 0–1 score). Mock/stub data must be labelled as such, not laundered as clean truth.
+- **A stand-in reaches an output only on a recorded opt-in:** in `clean/`, the gateway is a stub, so its labelled response is returned only while `allowSimulatedOutput` is `true` in `config/priors.json`; without it the charge is refused.
 - **Priors are injected config, not hardcoded constants:** the fee rate lives in `config/priors.json` and is passed into the engine — never declared as a constant inside a function body.
 - **Lineage propagates:** the engine records `weightsVersion` (which priors produced the result) and the service carries it through on its response, so a charge can be traced back to the config that produced it.
 
