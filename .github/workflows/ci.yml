@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - name: The 3 release manifests must report the same version
@@ -67,7 +67,7 @@ jobs:
         node: ["22", "24"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: ${{ matrix.node }}
       - name: primitives/js — provenance primitive
@@ -94,7 +94,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - name: ESLint — primitives/js
@@ -142,7 +142,7 @@ jobs:
       # ci) and the SARIF assembler's end-to-end test right after — moved
       # ahead of adapters/sarif for that reason (#118). Still covers
       # scripts/test_bundle_sync.py further down this job.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - name: JS fixture toolchain (real ESLint for the SARIF end-to-end test; vitest for the honest-deferral proof)
@@ -236,7 +236,7 @@ jobs:
         tree: [broken, clean]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
         with:
           node-version: "22"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
