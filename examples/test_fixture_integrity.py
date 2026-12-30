@@ -516,11 +516,30 @@ def test_th_clean_pairs_the_req8_deferral_with_its_observable_failure():
     assert "alongside" not in clean, "a comment must not hand the auditor the verdict"
 
 
+def _scripts_tests_ci_runs(ci):
+    # Only a pytest command counts: not a comment (whole-line or trailing), a
+    # step name or an echo that mentions the file.
+    commands = re.findall(r"^[ \t]*(?:run:[ \t]*)?python -m pytest\b([^#\n]*)", ci, re.M)
+    return {m for c in commands for m in re.findall(r"(?<=\sscripts/)test_\w+\.py(?=\s|$)", c)}
+
+
 def test_every_scripts_test_file_is_named_in_ci():
     # ci.yml lists the scripts/ suites by name, so a file left off the list
     # never runs there, and nothing says so. test_breadth_routing.py was one.
     root = EXAMPLES.parent
-    ci = read(root, ".github/workflows/ci.yml")
-    missing = [p.name for p in sorted((root / "scripts").glob("test_*.py"))
-               if not re.search(rf"^\s*(?!#).*pytest.*\bscripts/{re.escape(p.name)}(\s|$)", ci, re.M)]
-    assert not missing, f"scripts/ test files CI never runs: {missing}"
+    files = {p.name for p in (root / "scripts").glob("test_*.py")}
+    assert files
+    missing = files - _scripts_tests_ci_runs(read(root, ".github/workflows/ci.yml"))
+    assert not missing, f"scripts/ test files CI never runs: {sorted(missing)}"
+
+
+@pytest.mark.parametrize("line, runs", [
+    ("          python -m pytest -q scripts/test_x.py | tee /tmp/x", True),
+    ("        run: python -m pytest -q scripts/test_x.py", True),
+    ("          # python -m pytest -q scripts/test_x.py", False),
+    ("          python -m pytest -q scripts/test_y.py # scripts/test_x.py", False),
+    ('          echo "python -m pytest scripts/test_x.py"', False),
+    ("      - name: python -m pytest scripts/test_x.py", False),
+])
+def test_only_a_pytest_command_counts_as_running_a_file(line, runs):
+    assert ("test_x.py" in _scripts_tests_ci_runs(line + "\n")) is runs

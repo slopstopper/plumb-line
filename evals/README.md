@@ -235,8 +235,9 @@ way (13 of 20 before, 7 of 20 after). A second recheck at 20 runs did not (10
 of 40 before, 16 of 40 after), and putting "a builder" back did not raise it
 (13 of 40; "someone", also tried, 17 of 40). The two rechecks together come to
 23 of 60 both before and after, so no effect of "a user" is shown; a small one
-cannot be ruled out. One of the two, the arrivals-board query, rarely reaches
-adopt under any wording, `main` included. A coverage-gate query in the pressure
+cannot be ruled out. One of the two, the arrivals-board query, reached adopt in
+4 of 30 rechecks on `main`, 3 of 30 with "a user", 2 of 20 with "a builder" and
+7 of 20 with "someone". A coverage-gate query in the pressure
 set also dipped, and scored 1 of 10 both times when rechecked. No query set
 targets `plumb-line-bootstrap` or `plumb-line-remediate`; each has one breadth
 query, routed as expected both times.
