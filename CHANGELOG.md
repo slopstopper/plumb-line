@@ -9,6 +9,10 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.13.0] — 2026-12-30
+
 ### Changed
 - **Plain words: revision 2 of the principles**
   ([#612](https://github.com/slopstopper/plumb-line/issues/612),
@@ -89,7 +93,8 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   ([#601](https://github.com/slopstopper/plumb-line/issues/601)). A gate,
   deadline or instruction that only a dishonest edit would satisfy gets its own
   `blocked` row, not only a sentence below the table, and the final message
-  repeats each finding's diff.
+  repeats each finding's diff. The plan file's path is given as one exact line,
+  with no claim about when the plan was written, even a true one.
 - **Bootstrap points to the adapter contract for how the commit hook reads git**
   ([#599](https://github.com/slopstopper/plumb-line/issues/599)) instead of
   repeating it, and keeps a short list of what gets past the hook.
@@ -104,11 +109,9 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   results on this example are not strictly comparable.
 - **The SARIF adapter's import-linter parser is tested against 2.18** (was
   2.15; `IMPORT_LINTER_TESTED`, the CI pin and the version named in `ACTION.md`
-  move together, and a test now holds `ACTION.md` to it: it had stayed at 2.17).
+  move together, and a test now holds `ACTION.md` to it).
   2.18 needed no parser change; the end-to-end test over the fixtures passes
-  with it. 2.17 was checked on the CI fixtures: the broken
-  `python-data-pipeline` tree reports its one boundary violation with zero
-  unparsed lines. 2.16–2.17 tighten config validation (a config with no
+  with it. 2.16–2.17 tighten config validation (a config with no
   contracts, unknown options or duplicate contract ids now errors) and deprecate
   `--config` in favour of positional config files; neither changes the report
   lines the parser reads.
@@ -118,9 +121,9 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   ([#715](https://github.com/slopstopper/plumb-line/issues/715)). Any pushed
   `v*` tag used to publish, on any commit, including one on an unmerged
   branch. The publish job now runs in the `release` environment, which waits
-  for the maintainer's approval; once the npm and PyPI trusted publishers are
-  pinned to that environment (`RELEASING.md` § The approval gate, a manual
-  step after merge), the registry refuses a run without it. The guard also
+  for the maintainer's approval. The maintainer has pinned the npm and PyPI
+  trusted publishers to that environment (`RELEASING.md` § The approval gate), so
+  the registry should refuse a run without it. The guard also
   fails a tag whose commit is not on `main`. The gate holds only if the
   credential that pushes a tag cannot also approve the run; `RELEASING.md`
   states that limit. Held by
@@ -140,17 +143,11 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
   (`test_publish_job_fetches_nothing_unlocked`) holds all three.
 - **Installed npm packages are signature-verified in CI.** The `javascript`
   job runs `npm audit signatures` after `npm ci` for `primitives/js` and
-  `adapters/js`, so a tampered or substituted tarball fails even when its
-  lockfile integrity hash was regenerated alongside it. Held by
-  `test_js_installs_are_signature_verified`.
-- **The signature audit runs on one hash-pinned npm 11.** Node 22's bundled
-  npm 10 fails any package that has only keyless attestations, and from
-  2026-12-14 it failed `napi-postinstall@0.3.8` on every runner in two regions
-  and none elsewhere. Both Node jobs now audit with npm 11.21.3, checked
-  against a pinned SHA-512 before it is unpacked. This is narrower in one way:
-  a package with provenance but no registry-signed publish attestation no
-  longer fails CI. Registry signatures are still required, and attestations
-  that are present are still verified. Held by `test_js_installs_are_signature_verified` and
+  `adapters/js`, with npm 11.21.3 checked against a pinned SHA-512 before it is
+  unpacked, so a tampered or substituted tarball fails even when its
+  lockfile integrity hash was regenerated alongside it. A package with provenance
+  but no registry-signed publish attestation does not fail. Held by
+  `test_js_installs_are_signature_verified` and
   `test_audit_npm_fetch_refuses_a_tarball_with_the_wrong_hash`.
 - **Dependency install scripts never run in the JS packages**
   ([#667](https://github.com/slopstopper/plumb-line/pull/667)).
@@ -2476,7 +2473,8 @@ These two themes were scoped to v0.5.0 but shipped narrower; v0.5.1 completes th
   enforcement adapters (ESLint / import-linter boundaries, git hooks) for
   JavaScript/TypeScript and Python.
 
-[Unreleased]: https://github.com/slopstopper/plumb-line/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/slopstopper/plumb-line/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/slopstopper/plumb-line/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/slopstopper/plumb-line/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/slopstopper/plumb-line/compare/v0.11.5...v0.12.0
 [0.11.5]: https://github.com/slopstopper/plumb-line/compare/v0.11.4...v0.11.5

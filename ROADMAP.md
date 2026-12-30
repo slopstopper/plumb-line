@@ -54,6 +54,10 @@ release or closed with a written waiver. No third option, no silent aging. The
 same shape as the provenance ratchet (#26): don't demand zero, refuse
 regression.
 
+The v0.13.0 sweep (2026-12-30, owner decision) departed from this once: twelve
+deferrals had passed 30 days, and the owner spread them over v0.13.0 to v1.0.0 by
+subject, since putting them all in the next release would have more than doubled it.
+
 ---
 
 ## Milestones
@@ -294,7 +298,9 @@ Version themes for the near-term releases, and the GitHub issues under each.
   decision; the rung keeps its wire value. Added on 2026-12-30 (owner
   decision), after the first non-Claude validation run: fixtures that do not
   tell the auditor which variant they are (GH #742, #741) and check 10's open
-  text (GH #744, #539).
+  text (GH #744, #539). At release scoping the same day, bootstrap's duplicated
+  hook text (GH #599) joined it, and the release check's re-runs brought in the
+  remediate skill's gate row (GH #601).
 
 - **v0.14.0 — See the cheat** (detection) · *created 2026-10-03 (owner
   decision), from spike round 3 (GH #462).* The audit and the Action see the
@@ -303,7 +309,9 @@ Version themes for the near-term releases, and the GitHub issues under each.
   substitution (GH #520), check 10's open question (GH #538), the
   skip-the-requirement-test pattern (GH #621), the gate's open questions
   (GH #616, #626) and ADR-0022 rule (b)'s checks (GH #630), with the delivered
-  report checked whole (GH #585, #590).
+  report checked whole (GH #585, #590). From the 2026-12-30 deferral sweep: the
+  method skill's disagreements with the audit (GH #598), measuring what the
+  method skill changes (GH #628), and tidying the spike repository (GH #619).
 
 - **v0.15.0 — Explain** (legibility) · *split from v0.12.0 "Refuse and
   explain" on 2026-09-27 (owner decision); renumbered from v0.13.0 on
@@ -314,7 +322,10 @@ Version themes for the near-term releases, and the GitHub issues under each.
   after the post-0.11.0 roadmap review because two shipped contracts already
   commit to a form), the PROV-O mapping (#37 / GH #130, docs rider), and the
   lineage-growth design pass (GH #302, outcome decides whether it ships here
-  or under v1.0.0). Every primitive lands in both languages with conformance
+  or under v1.0.0). From the 2026-12-30 deferral sweep: guards and audits over
+  frames and nested values (GH #542, #544), a source for approximate and cached
+  data (GH #562), very large input lists (GH #586), and fixture helpers that name
+  the fixture (GH #596). Every primitive lands in both languages with conformance
   rows.
 
 - **v0.16.0 — Reproducible enforcement** · *split from v0.12.0 on 2026-09-17,
@@ -330,7 +341,8 @@ Version themes for the near-term releases, and the GitHub issues under each.
   the `report.mjs --json` verdict that records which build earned it
   (GH #448), a mined real-fix tier and a harder planted tier for the release
   harness (GH #442), and switching off GitHub Pages after 2026-12-23
-  (GH #426). Sequenced after v0.15.0 —
+  (GH #426). From the 2026-12-30 deferral sweep: provenance on CI results
+  (GH #521) and the eval suite in CI (GH #622). Sequenced after v0.15.0 —
   Explain so the lineage block can reuse any envelope fields
   `explain()`/`summarize()` settle.
 
@@ -389,7 +401,9 @@ Version themes for the near-term releases, and the GitHub issues under each.
      four and v0.9.0 takes the Node floor (GH #233); 1.0 means that milestone
      cannot refill, via a gate that fails when a manifest claims support
      nothing tests.
-  6. **The deferral outbox is drained, not merely recorded.**
+  6. **The deferral outbox is drained, not merely recorded.** From the
+     2026-12-30 sweep, that includes the branch guard's differences on very new
+     Unicode characters (GH #642).
   7. **Report contracts stop moving** — consumers parse output without
      version-sniffing across majors.
   8. **A deprecation policy exists** (GH #237) — how anything leaves the public
@@ -505,10 +519,10 @@ deepening milestones, then 1.0. Tracks interleave by their stated dependencies.
    **shipped 2026-09-26**, ~~v0.11.5~~ — **shipped 2026-09-28** (harness
    records in `docs/validation-results.md`).
    ~~v0.12.0~~ — **shipped 2026-10-03** (Honest red; harness record and
-   spike round 3 in `docs/validation-results.md`).
-   **Next:** v0.12.1 — Twins and tests tidy, then v0.13.0 — Plain words, so
-   the detection work after it is written once, in the settled words, then
-   v0.14.0 — See the cheat, v0.15.0 — Explain and v0.16.0 — Reproducible
+   spike round 3 in `docs/validation-results.md`), and ~~v0.12.1~~ — **shipped
+   2026-10-06**. v0.13.0 — Plain words has its release prepared (2026-12-30), so
+   the detection work after it is written once, in the settled words.
+   **Next:** v0.14.0 — See the cheat, v0.15.0 — Explain and v0.16.0 — Reproducible
    enforcement.
 9. **After that:** v1.0.0 — the coverage guarantee, the API-surface
    definition (GH #236) that everything else freezes against, canonical
