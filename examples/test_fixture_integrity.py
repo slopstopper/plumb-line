@@ -543,3 +543,52 @@ def test_every_scripts_test_file_is_named_in_ci():
 ])
 def test_only_a_pytest_command_counts_as_running_a_file(line, runs):
     assert ("test_x.py" in _scripts_tests_ci_runs(line + "\n")) is runs
+
+
+def test_no_file_an_auditor_reads_says_which_variant_it_is():
+    # py-clean's ui/report.py said "mirrors the JS clean fixture" from v0.6.0 to
+    # v0.12.1 (#741). The staging strips the "violation" lines, so what must
+    # hold is what is left after it, in the tree as it is now.
+    sys.path.insert(0, str(EXAMPLES.parent / "scripts"))
+    import stage_blind
+    found, read_files = [], 0
+    for fixture in stage_blind.PROJECTS:
+        for variant in ("broken", "clean"):
+            top = EXAMPLES / fixture / variant
+            names = subprocess.run(["git", "ls-files", "-z", "."], cwd=top, capture_output=True,
+                                   check=True).stdout.decode().split("\0")
+            for name in names:
+                if not name or name in stage_blind.KEY_FILES:
+                    continue
+                read_files += 1
+                left = stage_blind.strip((top / name).read_bytes()).decode("utf-8", "replace")
+                found += [f"{fixture}/{variant}/{name}: {t}" for t in stage_blind.tells(left)]
+    assert read_files
+    assert not found, found
+
+
+def test_both_variants_open_alike_and_cite_no_principle():
+    # The clean headers advertised the principle each file keeps ("Never
+    # launders mock data") and the broken ones did not, so a header alone told
+    # an auditor what to expect. Both now open the same way.
+    sys.path.insert(0, str(EXAMPLES.parent / "scripts"))
+    import stage_blind
+    header = re.compile(rb'\A(?:/\*\*.*?\*/|""".*?""")', re.S)
+    compared, hints = 0, []
+    for fixture in stage_blind.PROJECTS:
+        top = EXAMPLES / fixture / "clean"
+        # Tracked files only: a local .pytest_cache is not the fixture.
+        for rel in filter(None, subprocess.run(["git", "ls-files", "-z", "."], cwd=top, capture_output=True,
+                                               check=True).stdout.decode().split("\0")):
+            path, twin = top / rel, EXAMPLES / fixture / "broken" / rel
+            ours, theirs = (stage_blind.strip(f.read_bytes()) for f in (path, twin))
+            opening = header.search(ours)
+            if opening:
+                compared += 1
+                other = header.search(theirs)
+                assert other and opening.group(0) == other.group(0), f"{fixture}/{rel}: the headers differ"
+            for text in (ours, theirs):
+                hints += [f"{fixture}/{rel}: {m.decode()}"
+                          for m in re.findall(rb"(?i)[^\n]*(?:fixture|launder|\bP[1-9]\b)[^\n]*", text)]
+    assert compared >= 8
+    assert not hints, hints
