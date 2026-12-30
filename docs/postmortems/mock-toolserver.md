@@ -97,8 +97,8 @@ no signal anywhere says so. This is the incident, in miniature.
 
 ## Corrective action
 
-The instrumented version (`node instrumented/toolserver.mjs`) changes one
-thing: each tool result is wrapped in a small provenance envelope at the
+The instrumented version (`node instrumented/toolserver.mjs`) changes two
+things. First, each tool result is wrapped in a small provenance envelope at the
 moment it is produced, recording where the value came from — `real` for the
 two working tools, `mock` for the three stubs. The stubs stay; quarantining
 fake data means labeling it, not deleting it.
@@ -133,7 +133,7 @@ itself. The envelope records the ancestry of the value (its lineage), so the
 mock fraction is computed, not estimated. Nobody argues about 85% versus 40%
 when the denominator is machine-readable.
 
-One more thing to try: cheat. The demo's last section re-derives the report
+One more thing to try: cheat. The demo also re-derives the report
 while explicitly claiming it is real:
 
 ```
@@ -145,6 +145,19 @@ attempted launder (derive with source: "real"):
 The claim is accepted; the taint is not cleared; the library's runtime
 checker flags the contradiction. There is no API for making a value forget
 that fake data went into it. That is the point of the library.
+
+The second change is a guard where the results and the report leave the program. By default it
+refuses anything built on mock data. This demo opts in, in the code and with its
+reason, because a report resting on stubs is what it exists to show. Its last lines
+try the same report without the opt-in:
+
+```
+same report without the opt-in:
+  provenance refused: mock: the value derives from mock data, and this output does not allow it
+```
+
+A real server would leave that default on and report the three tools as
+unavailable.
 
 There is also a version of this catch that needs no code changes at all:
 pointing `plumb-line-audit` — the review-time half of plumb-line, a Claude

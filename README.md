@@ -63,17 +63,19 @@ total.confidence;      // 'low'  only as certain as the weakest input
 
 ## A real incident, reconstructed
 
-A documented failure, boiled down to a few lines ([the demo](examples/incident-toolserver/)): a server checks five tools and reports on their health, and three of the five are stubs that always answer "success". The first run is the program as written. The second is the same program with plumb-line's labels on its values.
+A documented failure, boiled down to a few lines ([the demo](examples/incident-toolserver/)): a server checks five tools and reports on their health, and three of the five are stubs that always answer "success". The first run is the program as written. The second is the same program with plumb-line's labels on its values, and its `guard` check where they are printed.
 
 ```text
 $ node broken/toolserver.mjs
   hash_text          success
+  count_words        success
   spawn_worker       success
   ...
 system health: operational (5/5 tools succeeded)
 
 $ node instrumented/toolserver.mjs
   hash_text          success  [source: real]
+  count_words        success  [source: real]
   spawn_worker       success  [source: mock]
   ...
 system health: operational (5/5 tools succeeded)
@@ -87,9 +89,12 @@ report provenance:
 attempted launder (derive with source: "real"):
   laundering: clean source 'real' but derivedFromMock is true
   source over-claim: source 'real' is cleaner than its ancestry's weakest source 'mock'
+
+same report without the opt-in:
+  provenance refused: mock: the value derives from mock data, and this output does not allow it
 ```
 
-Same code, same "operational". The second version knows that three of its five results came from stubs, and when the code tries to relabel the report as real, the library refuses. That is the whole idea: a mocked result cannot be laundered into a real one.
+Same code, same "operational". The second version knows that three of its five results came from stubs, and when the code relabels the report as real, the library's check flags it. The report is printed only because the demo opts in to showing mock data; without that opt-in, `guard` refuses it. A real server would leave that default on. That is the whole idea: a mocked result cannot be laundered into a real one.
 
 It is the first of three documented incidents reconstructed in this repository, from three different fields:
 
