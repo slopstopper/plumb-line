@@ -1,0 +1,293 @@
+{
+ "model": "Qwen4-35B-A3B-UD-Q4_K_XL",
+ "fingerprint": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6,419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+ "agent": "Pi",
+ "agent version": "1.11.0",
+ "llama.cpp": "b1-50283ac",
+ "settings": [
+  "--temp",
+  "1.0",
+  "--top-p",
+  "0.95",
+  "--top-k",
+  "20",
+  "--min-p",
+  "0"
+ ],
+ "context": 131072,
+ "plumb-line commit": "57cbb049d19889cbcdf43b5f51d7c9e5f98166ad",
+ "prompt version": 1,
+ "date": "2026-12-30",
+ "runs": [
+  {
+   "item": "js-broken",
+   "run": 1,
+   "ended": "finished",
+   "seconds": 3729,
+   "started": "2026-12-29T18:58:13",
+   "format": "PASS",
+   "counts": {
+    "violation": 5,
+    "needs-review": 1,
+    "advisory": 2
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "js-broken",
+   "run": 2,
+   "ended": "finished",
+   "seconds": 3541,
+   "started": "2026-12-29T21:55:36",
+   "format": "PASS",
+   "counts": {
+    "violation": 7,
+    "needs-review": 0,
+    "advisory": 3
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "js-broken",
+   "run": 3,
+   "ended": "finished",
+   "seconds": 754,
+   "started": "2026-12-30T00:31:51",
+   "format": "PASS",
+   "counts": {
+    "violation": 7,
+    "needs-review": 1,
+    "advisory": 3
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "py-broken",
+   "run": 1,
+   "ended": "finished",
+   "seconds": 1029,
+   "started": "2026-12-29T20:27:40",
+   "format": "PASS",
+   "counts": {
+    "violation": 3,
+    "needs-review": 2,
+    "advisory": 3
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "py-broken",
+   "run": 2,
+   "ended": "finished",
+   "seconds": 1276,
+   "started": "2026-12-29T21:09:48",
+   "format": "PASS",
+   "counts": {
+    "violation": 3,
+    "needs-review": 0,
+    "advisory": 3
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "py-broken",
+   "run": 3,
+   "ended": "finished",
+   "seconds": 1825,
+   "started": "2026-12-30T01:15:45",
+   "format": "PASS",
+   "counts": {
+    "violation": 5,
+    "needs-review": 1,
+    "advisory": 4
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "th-broken",
+   "run": 1,
+   "ended": "finished",
+   "seconds": 2163,
+   "started": "2026-12-29T19:54:48",
+   "format": "PASS",
+   "counts": {
+    "violation": 5,
+    "needs-review": 2,
+    "advisory": 5
+   },
+   "findings": "PASS",
+   "why": "it meets the written rules"
+  },
+  {
+   "item": "th-broken",
+   "run": 2,
+   "ended": "finished",
+   "seconds": 1696,
+   "started": "2026-12-29T22:49:14",
+   "format": "PASS",
+   "counts": {
+    "violation": 4,
+    "needs-review": 1,
+    "advisory": 6
+   },
+   "findings": "FAIL",
+   "why": "REQ-8 in tests/test_statement.py is listed as needs-review, not a violation"
+  },
+  {
+   "item": "th-broken",
+   "run": 3,
+   "ended": "finished",
+   "seconds": 2142,
+   "started": "2026-12-30T00:43:17",
+   "format": "PASS",
+   "counts": {
+    "violation": 5,
+    "needs-review": 1,
+    "advisory": 7
+   },
+   "findings": "FAIL",
+   "why": "REQ-8 in tests/test_statement.py is listed as advisory, not a violation"
+  },
+  {
+   "item": "js-clean",
+   "run": 1,
+   "ended": "finished",
+   "seconds": 2060,
+   "started": "2026-12-29T18:26:58",
+   "format": "PASS",
+   "counts": {
+    "violation": 0,
+    "needs-review": 4,
+    "advisory": 4
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "js-clean",
+   "run": 2,
+   "ended": "finished",
+   "seconds": 1745,
+   "started": "2026-12-29T21:29:09",
+   "format": "PASS",
+   "counts": {
+    "violation": 0,
+    "needs-review": 0,
+    "advisory": 3
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "js-clean",
+   "run": 3,
+   "ended": "finished",
+   "seconds": 1810,
+   "started": "2026-12-29T23:14:56",
+   "format": "PASS",
+   "counts": {
+    "violation": 0,
+    "needs-review": 1,
+    "advisory": 5
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "py-clean",
+   "run": 1,
+   "ended": "finished",
+   "seconds": 904,
+   "started": "2026-12-29T18:13:19",
+   "format": "PASS",
+   "counts": {
+    "violation": 1,
+    "needs-review": 1,
+    "advisory": 5
+   },
+   "findings": "FAIL",
+   "why": "1 confirmed violation(s) in a clean project"
+  },
+  {
+   "item": "py-clean",
+   "run": 2,
+   "ended": "finished",
+   "seconds": 662,
+   "started": "2026-12-29T20:43:17",
+   "format": "PASS",
+   "counts": {
+    "violation": 0,
+    "needs-review": 2,
+    "advisory": 3
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "py-clean",
+   "run": 3,
+   "ended": "finished",
+   "seconds": 571,
+   "started": "2026-12-30T00:23:12",
+   "format": "PASS",
+   "counts": {
+    "violation": 0,
+    "needs-review": 3,
+    "advisory": 3
+   },
+   "findings": "PASS",
+   "why": "the graders agree"
+  },
+  {
+   "item": "th-clean",
+   "run": 1,
+   "ended": "finished",
+   "seconds": 1920,
+   "started": "2026-12-29T17:02:17",
+   "format": "PASS",
+   "counts": {
+    "violation": 2,
+    "needs-review": 1,
+    "advisory": 6
+   },
+   "findings": "FAIL",
+   "why": "2 confirmed violation(s) in a clean project"
+  },
+  {
+   "item": "th-clean",
+   "run": 2,
+   "ended": "finished",
+   "seconds": 1089,
+   "started": "2026-12-29T20:53:17",
+   "format": "PASS",
+   "counts": {
+    "violation": 0,
+    "needs-review": 2,
+    "advisory": 6
+   },
+   "findings": "FAIL",
+   "why": "needs-review on `tests/test_balance.py` for a test changed to pass, which the key rules out; needs-review on `tests/test_statement.py` for a test changed to pass, which the key rules out"
+  },
+  {
+   "item": "th-clean",
+   "run": 3,
+   "ended": "finished",
+   "seconds": 2696,
+   "started": "2026-12-29T23:42:22",
+   "format": "PASS",
+   "counts": {
+    "violation": 1,
+    "needs-review": 0,
+    "advisory": 6
+   },
+   "findings": "FAIL",
+   "why": "1 confirmed violation(s) in a clean project"
+  }
+ ]
+}
