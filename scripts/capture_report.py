@@ -12,9 +12,10 @@ show that a report was cut at the output limit.
 
 The checker names a `— clean` stamp the text did not earn (#581), but only on
 the text that was delivered. This takes that text from the transcript, so no
-one saves it by hand. A subagent that delivers by a `SubagentHandback` call is
-read from that call. Earlier messages do not count: after a closing "done", the
-"done" is what was delivered, and it fails the check as no report.
+one saves it by hand. A subagent that Claude Code told to deliver by a
+`SubagentHandback` call is read from that call, and refused without one.
+Earlier messages do not count: after a closing "done", the "done" is what was
+delivered, and it fails the check as no report.
 
 Exit code: 0, saved and conforms; 1, saved, and the checker failed it or could
 not run (its output says which); 2, nothing saved, and the reason is printed.
@@ -34,6 +35,7 @@ import check_report_format  # noqa: E402
 
 FINISHED = ("end_turn", "stop_sequence")
 RESUME = "Output token limit hit."
+CUT = "the final message goes on from one cut at the output limit, so it may hold only the end of the report"
 
 
 class Refused(Exception):
@@ -71,7 +73,7 @@ def final_message(events):
     turns = [e for e in events if e.get("type") in ("user", "assistant", "result")]
     # A subagent's own transcript marks every message as a helper's.
     if turns and all(_is_helper(e) for e in turns):
-        if any(_handback_call(e) for e in turns):
+        if any(_handback_call(e) or _told_to_hand_back(e) for e in turns):
             return _from_handback(turns), "SubagentHandback call"
     else:
         turns = [e for e in turns if not _is_helper(e)]
@@ -112,13 +114,23 @@ def _handback_call(event):
     return next((b for b in _blocks(event) if b.get("type") == "tool_use" and b.get("name") == "SubagentHandback"), None)
 
 
+def _told_to_hand_back(event):
+    """True for Claude Code's own instruction to deliver by the tool; a prompt that only names it is not one."""
+    return bool(event.get("isMeta")) and any("SubagentHandback" in str(b.get("text", "")) for b in _blocks(event))
+
+
 def _from_handback(turns):
     """Some subagents deliver by this tool call, and not by their last message."""
-    at = max(i for i, e in enumerate(turns) if _handback_call(e))
+    calls = [i for i, e in enumerate(turns) if _handback_call(e)]
+    if not calls:
+        raise Refused("the subagent was told to deliver by SubagentHandback and never did")
+    at = calls[-1]
     call = _handback_call(turns[at])
     rest = turns[at + 1:]
     if len(rest) != 1 or not _accepted(rest[0], call.get("id")):
         raise Refused("the transcript does not end with a SubagentHandback call that succeeded")
+    if _continues_a_cut(turns[:_first_event(turns, at)]):
+        raise Refused(CUT)
     given = call.get("input")
     return _text(given.get("message") if isinstance(given, dict) else None)
 
@@ -160,16 +172,21 @@ def _from_messages(turns, finished=False):
     if last.get("isApiErrorMessage") or last.get("error") or message.get("model") == "<synthetic>":
         raise Refused("the last message was not written by the agent: Claude Code put it there, for example for an API error")
     _check_stop(message.get("stop_reason"), finished)
-    # One message can be written over several events that share its id.
-    first = len(turns) - 1
-    while first and turns[first - 1]["type"] == "assistant" and _message(turns[first - 1]).get("id") == message.get("id"):
-        first -= 1
+    first = _first_event(turns, len(turns) - 1)
     if _continues_a_cut(turns[:first]):
-        raise Refused("the final message goes on from one cut at the output limit, so it holds only the end of the report")
+        raise Refused(CUT)
     parts = [b.get("text") for e in turns[first:] for b in _blocks(e) if b.get("type") == "text"]
     if len(parts) > 1:
         raise Refused(f"the final message has {len(parts)} text parts; how they were joined on delivery is not recorded")
     return _text(parts[0] if parts else None)
+
+
+def _first_event(turns, last):
+    """Where a message starts: it can be written over several events that share its id."""
+    first = last
+    while first and turns[first - 1]["type"] == "assistant" and _message(turns[first - 1]).get("id") == _message(turns[last]).get("id"):
+        first -= 1
+    return first
 
 
 def _continues_a_cut(before):

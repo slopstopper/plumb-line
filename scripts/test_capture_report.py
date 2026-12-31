@@ -67,6 +67,9 @@ def handback(text, ok=True, reply_over=None, **over):
 
 
 HELPER = {**USER, "isSidechain": True}
+# Claude Code's own instruction to a subagent that must deliver by the tool.
+TOLD = {**HELPER, "isMeta": True, "message": {"role": "user", "content":
+        "<system-reminder>\nYour final report is delivered through SubagentHandback: when your work is complete, call it."}}
 
 
 def _capture(tmp_path, events, whole=False):
@@ -94,9 +97,11 @@ def _refused(r, out, why):
     ([USER, said("Working on it.", mid="m0"), said(GOOD)], False),
     ([HELPER, said(GOOD, isSidechain=True)], False),
     ([HELPER, *handback(GOOD)], False),
+    ([HELPER, TOLD, said("Not yet.", isSidechain=True), HELPER, *handback(GOOD)], False),
+    ([{**HELPER, "message": {"content": "Do not use SubagentHandback."}}, said(GOOD, isSidechain=True)], False),
     ([HELPER, *handback("first try"), HELPER, *handback(GOOD)], False),
 ], ids=["stream-json", "stream-json-null-stop", "result-without-stop", "stop-sequence", "json-verbose", "session",
-        "session-thinking-line", "earlier-message", "subagent", "handback", "second-handback"])
+        "session-thinking-line", "earlier-message", "subagent", "handback", "told-handback", "prompt-only-names-it", "second-handback"])
 def test_each_kind_of_transcript_gives_the_final_message(tmp_path, events, whole):
     r, out = _capture(tmp_path, events, whole)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -153,6 +158,9 @@ def test_a_subagents_messages_are_not_the_sessions(tmp_path, mark):
       said(GOOD, stop=None), result(GOOD)], "cut"),
     ([HELPER, *handback(GOOD, ok=False)], "SubagentHandback"),
     ([HELPER, handback(GOOD)[0]], "SubagentHandback"),
+    ([HELPER, TOLD, said(GOOD, isSidechain=True)], "SubagentHandback"),
+    ([HELPER, said("the first half", stop="max_tokens", mid="m0", isSidechain=True),
+      {**HELPER, "isMeta": True, "message": {"content": RESUME}}, *handback(GOOD)], "cut"),
     ([HELPER, *handback(GOOD, reply_over={"is_error": True})], "SubagentHandback"),
     ([HELPER, *handback(GOOD, reply_over={"tool_use_id": "other"})], "SubagentHandback"),
     ([USER, said("Overloaded", stop="stop_sequence", error="overloaded")], "not written by the agent"),
