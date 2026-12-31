@@ -9,7 +9,14 @@ format is versioned separately as `PROVENANCE_VERSION` (currently `2`).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- **`scripts/capture_report.py` saves an audit report as it was delivered**
+  ([#585](https://github.com/slopstopper/plumb-line/issues/585)). It takes the
+  agent's final message from a Claude Code transcript, writes it unchanged and
+  runs the format checker on it, so a false `— clean` stamp is caught with no
+  saving by hand. It saves nothing when the run did not finish. The release
+  harness uses it. The eval suite does not: its broken cases still keep no
+  message text.
 
 ## [0.13.0] — 2026-12-30
 

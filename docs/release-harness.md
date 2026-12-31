@@ -162,6 +162,10 @@ These are machine checks, not judgement calls — they either pass or block:
 
       Run it on each report **as delivered**: the auditor's final message,
       saved unchanged, never a copy the auditor saved or checked itself.
+      For a Claude Code run, `python3 scripts/capture_report.py <transcript>
+      <report.md>` does both (#585): it takes the final message from the
+      transcript and runs the checker on it. Exit 2 means nothing was saved,
+      so there is no report to score; it is not a format fail.
       A report stamped `format-validation: … — clean` by the current
       checker that fails gets its own issue, the stamp not earned on the
       text returned: record it as a false verdict, not only a format fail.
