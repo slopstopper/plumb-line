@@ -91,9 +91,18 @@ planted violation blocks the release.
    finding accuracy — a report that can't be reproduced fails even if every
    finding is correct.
 
-   **Score this with the checker, not by reading.** Save each report as
+   **Score this with the checker, not by reading.** Take each report as
    delivered, the auditor's final message unchanged (never a copy the auditor
-   saved or checked itself), and run:
+   saved or checked itself). For a Claude Code run, this saves it from the
+   transcript and runs the checker on it (#585). Run a `claude -p` auditor
+   with `--output-format stream-json --verbose`; plain `json` is refused,
+   because it cannot show that a report was cut:
+
+   ```
+   python3 scripts/capture_report.py <transcript> <report.md>
+   ```
+
+   For any other agent, save the message unchanged and run:
 
    ```
    python3 scripts/check_report_format.py <each saved report>

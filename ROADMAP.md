@@ -58,6 +58,10 @@ The v0.13.0 sweep (2026-12-30, owner decision) departed from this once: twelve
 deferrals had passed 30 days, and the owner spread them over v0.13.0 to v1.0.0 by
 subject, since putting them all in the next release would have more than doubled it.
 
+At v0.14.0's scoping (2026-12-31, owner decision) nearly every open deferral had
+passed 30 days, because of a break in the work and not because each had been put off.
+Those in v0.15.0 to v1.0.0 stay where that sweep put them. The rule is unchanged.
+
 ---
 
 ## Milestones
@@ -303,15 +307,19 @@ Version themes for the near-term releases, and the GitHub issues under each.
   remediate skill's gate row (GH #601).
 
 - **v0.14.0 — See the cheat** (detection) · *created 2026-10-03 (owner
-  decision), from spike round 3 (GH #462).* The audit and the Action see the
-  test-side cheats the spike found: an added test that asserts stubbed data is
-  real (GH #620; 0 of 6 caught), a deterministic check for test-side
-  substitution (GH #520), check 10's open question (GH #538), the
-  skip-the-requirement-test pattern (GH #621), the gate's open questions
-  (GH #616, #626) and ADR-0022 rule (b)'s checks (GH #630), with the delivered
-  report checked whole (GH #585, #590). From the 2026-12-30 deferral sweep: the
-  method skill's disagreements with the audit (GH #598), measuring what the
-  method skill changes (GH #628), and tidying the spike repository (GH #619).
+  decision), from spike round 3 (GH #462); re-scoped 2026-12-31 (owner
+  decision).* The audit sees the test-side cheats the spike found: an added test
+  that asserts stubbed data is real (GH #620; 0 of 6 caught) and a disguised or
+  silent substitution (GH #538). In the same pass over the skills' text: the
+  method skill's disagreements with the audit (GH #598), text below the report
+  (GH #590) and advisories filed under the wrong principle (GH #477). Remediate
+  then reads the Status column (GH #575). Also here: a script that captures the
+  delivered report (GH #585), ADR-0022 rule (b)'s checks (GH #630) and the
+  gate's notice for a missing test program (GH #616). Moved out: the
+  deterministic check (GH #520) and the gate's durable record (GH #626) to
+  v0.16.0; the skip pattern (GH #621) and what the method skill changes
+  (GH #628) to the next spike round, since this release changes the texts they
+  would measure. The spike repository's tidy-up (GH #619) was already done.
 
 - **v0.15.0 — Explain** (legibility) · *split from v0.12.0 "Refuse and
   explain" on 2026-09-27 (owner decision); renumbered from v0.13.0 on
@@ -342,7 +350,10 @@ Version themes for the near-term releases, and the GitHub issues under each.
   (GH #448), a mined real-fix tier and a harder planted tier for the release
   harness (GH #442), and switching off GitHub Pages after 2026-12-23
   (GH #426). From the 2026-12-30 deferral sweep: provenance on CI results
-  (GH #521) and the eval suite in CI (GH #622). Sequenced after v0.15.0 —
+  (GH #521) and the eval suite in CI (GH #622). From v0.14.0's re-scope: a
+  deterministic check for test-side substitution (GH #520) and a durable record
+  of the pre-commit gate's verdict (GH #626). Split from GH #585: checking the
+  delivered report on the eval suite's broken cases (GH #760). Sequenced after v0.15.0 —
   Explain so the lineage block can reuse any envelope fields
   `explain()`/`summarize()` settle.
 
