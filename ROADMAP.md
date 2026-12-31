@@ -352,7 +352,8 @@ Version themes for the near-term releases, and the GitHub issues under each.
   (GH #426). From the 2026-12-30 deferral sweep: provenance on CI results
   (GH #521) and the eval suite in CI (GH #622). From v0.14.0's re-scope: a
   deterministic check for test-side substitution (GH #520) and a durable record
-  of the pre-commit gate's verdict (GH #626). Sequenced after v0.15.0 —
+  of the pre-commit gate's verdict (GH #626). Split from GH #585: checking the
+  delivered report on the eval suite's broken cases (GH #760). Sequenced after v0.15.0 —
   Explain so the lineage block can reuse any envelope fields
   `explain()`/`summarize()` settle.
 
